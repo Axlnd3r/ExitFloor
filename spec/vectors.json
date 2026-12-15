@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "description": "Golden ExitFloor books in integer units. Large integers are strings. null means no full fill (absence), never zero proceeds.",
+  "units": {
+    "scale_atoms_per_unit": "10000000",
+    "qty": "whole base units (u32)",
+    "px_atoms": "quote atoms per whole base unit (i128)",
+    "masks": "bit0 = A, bit1 = B, bit2 = C; 7 all active, 6 no A, 5 no B, 3 no C",
+    "slot_order": "fills, refunds and bids are listed A, B, C"
+  },
+  "books": [
+    {
+      "name": "treasury_example",
+      "note": "README example. 801 fails the A-excluded scenario by exactly 0.01 tUSD; 800 passes all three exclusions.",
+      "requested": 1000,
+      "floor_atoms": "9700000",
+      "bids": [
+        { "slot": "A", "cap": 600, "px_atoms": "9900000", "deposit_atoms": "5940000000" },
+        { "slot": "B", "cap": 400, "px_atoms": "9800000", "deposit_atoms": "3920000000" },
+        { "slot": "C", "cap": 600, "px_atoms": "9600000", "deposit_atoms": "5760000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": "9860000000", "no_a": "9680000000", "no_b": "9780000000", "no_c": "9860000000" },
+        "required_at_request": "9700000000",
+        "q_max": 800,
+        "worst_at_max": "7760000000",
+        "floor_total_at_max": "7760000000",
+        "boundary": [
+          { "qty": 800, "passes": true, "worst_mask": 6, "worst_atoms": "7760000000", "required_atoms": "7760000000" },
+          { "qty": 801, "passes": false, "worst_mask": 6, "worst_atoms": "7769600000", "required_atoms": "7769700000" }
+        ],
+        "settlements": [
+          { "qty": 800, "mask": 7, "fills": [600, 200, 0], "out_atoms": "7900000000", "refunds": ["0", "1960000000", "5760000000"] },
+          { "qty": 800, "mask": 6, "fills": [0, 400, 400], "out_atoms": "7760000000", "refunds": ["5940000000", "0", "1920000000"] },
+          { "qty": 800, "mask": 5, "fills": [600, 0, 200], "out_atoms": "7860000000", "refunds": ["0", "3920000000", "3840000000"] },
+          { "qty": 800, "mask": 3, "fills": [600, 200, 0], "out_atoms": "7900000000", "refunds": ["0", "1960000000", "5760000000"] }
+        ]
+      }
+    },
+    {
+      "name": "equal_prices_slot_order",
+      "note": "Ties are broken by ascending slot: A before B before C.",
+      "requested": 150,
+      "floor_atoms": "10000000",
+      "bids": [
+        { "slot": "A", "cap": 100, "px_atoms": "10000000", "deposit_atoms": "1000000000" },
+        { "slot": "B", "cap": 100, "px_atoms": "10000000", "deposit_atoms": "1000000000" },
+        { "slot": "C", "cap": 100, "px_atoms": "10000000", "deposit_atoms": "1000000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": "1500000000", "no_a": "1500000000", "no_b": "1500000000", "no_c": "1500000000" },
+        "required_at_request": "1500000000",
+        "q_max": 150,
+        "worst_at_max": "1500000000",
+        "floor_total_at_max": "1500000000",
+        "boundary": [],
+        "settlements": [
+          { "qty": 150, "mask": 7, "fills": [100, 50, 0], "out_atoms": "1500000000", "refunds": ["0", "500000000", "1000000000"] },
+          { "qty": 150, "mask": 6, "fills": [0, 100, 50], "out_atoms": "1500000000", "refunds": ["1000000000", "0", "500000000"] },
+          { "qty": 150, "mask": 5, "fills": [100, 0, 50], "out_atoms": "1500000000", "refunds": ["0", "1000000000", "500000000"] },
+          { "qty": 150, "mask": 3, "fills": [100, 50, 0], "out_atoms": "1500000000", "refunds": ["0", "500000000", "1000000000"] }
+        ]
+      }
+    },
+    {
+      "name": "no_safe_size",
+      "note": "Without A, the remaining bids are below the floor at every size, so q_max is zero and worst proceeds are absent.",
+      "requested": 100,
+      "floor_atoms": "10000000",
+      "bids": [
+        { "slot": "A", "cap": 100, "px_atoms": "20000000", "deposit_atoms": "2000000000" },
+        { "slot": "B", "cap": 100, "px_atoms": "5000000", "deposit_atoms": "500000000" },
+        { "slot": "C", "cap": 100, "px_atoms": "5000000", "deposit_atoms": "500000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": "2000000000", "no_a": "500000000", "no_b": "2000000000", "no_c": "2000000000" },
+        "required_at_request": "1000000000",
+        "q_max": 0,
+        "worst_at_max": null,
+        "floor_total_at_max": null,
+        "boundary": [
+          { "qty": 1, "passes": false, "worst_mask": 6, "worst_atoms": "5000000", "required_atoms": "10000000" }
+        ],
+        "settlements": []
+      }
+    },
+    {
+      "name": "capacity_limited",
+      "note": "Total capacity cannot reach the request, so every request scenario is absent. Any single exclusion leaves 100 units.",
+      "requested": 200,
+      "floor_atoms": "5000000",
+      "bids": [
+        { "slot": "A", "cap": 50, "px_atoms": "12000000", "deposit_atoms": "600000000" },
+        { "slot": "B", "cap": 50, "px_atoms": "11000000", "deposit_atoms": "550000000" },
+        { "slot": "C", "cap": 50, "px_atoms": "10000000", "deposit_atoms": "500000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": null, "no_a": null, "no_b": null, "no_c": null },
+        "required_at_request": "1000000000",
+        "q_max": 100,
+        "worst_at_max": "1050000000",
+        "floor_total_at_max": "500000000",
+        "boundary": [
+          { "qty": 101, "passes": false, "worst_mask": 6, "worst_atoms": null, "required_atoms": "505000000" }
+        ],
+        "settlements": [
+          { "qty": 100, "mask": 7, "fills": [50, 50, 0], "out_atoms": "1150000000", "refunds": ["0", "0", "500000000"] },
+          { "qty": 100, "mask": 6, "fills": [0, 50, 50], "out_atoms": "1050000000", "refunds": ["600000000", "0", "0"] },
+          { "qty": 100, "mask": 5, "fills": [50, 0, 50], "out_atoms": "1100000000", "refunds": ["0", "550000000", "0"] },
+          { "qty": 100, "mask": 3, "fills": [50, 50, 0], "out_atoms": "1150000000", "refunds": ["0", "0", "500000000"] }
+        ]
+      }
+    },
+    {
+      "name": "request_is_safe",
+      "note": "Every exclusion clears the floor at the full request, so q_max equals the request.",
+      "requested": 500,
+      "floor_atoms": "9000000",
+      "bids": [
+        { "slot": "A", "cap": 500, "px_atoms": "10500000", "deposit_atoms": "5250000000" },
+        { "slot": "B", "cap": 700, "px_atoms": "10000000", "deposit_atoms": "7000000000" },
+        { "slot": "C", "cap": 900, "px_atoms": "9500000", "deposit_atoms": "8550000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": "5250000000", "no_a": "5000000000", "no_b": "5250000000", "no_c": "5250000000" },
+        "required_at_request": "4500000000",
+        "q_max": 500,
+        "worst_at_max": "5000000000",
+        "floor_total_at_max": "4500000000",
+        "boundary": [],
+        "settlements": [
+          { "qty": 500, "mask": 7, "fills": [500, 0, 0], "out_atoms": "5250000000", "refunds": ["0", "7000000000", "8550000000"] },
+          { "qty": 500, "mask": 6, "fills": [0, 500, 0], "out_atoms": "5000000000", "refunds": ["5250000000", "2000000000", "8550000000"] },
+          { "qty": 500, "mask": 5, "fills": [500, 0, 0], "out_atoms": "5250000000", "refunds": ["0", "7000000000", "8550000000"] },
+          { "qty": 500, "mask": 3, "fills": [500, 0, 0], "out_atoms": "5250000000", "refunds": ["0", "7000000000", "8550000000"] }
+        ]
+      }
+    },
+    {
+      "name": "minimum_units",
+      "note": "Smallest legal quantities and prices.",
+      "requested": 1,
+      "floor_atoms": "1",
+      "bids": [
+        { "slot": "A", "cap": 1, "px_atoms": "1", "deposit_atoms": "1" },
+        { "slot": "B", "cap": 1, "px_atoms": "1", "deposit_atoms": "1" },
+        { "slot": "C", "cap": 1, "px_atoms": "1", "deposit_atoms": "1" }
+      ],
+      "expect": {
+        "at_request": { "normal": "1", "no_a": "1", "no_b": "1", "no_c": "1" },
+        "required_at_request": "1",
+        "q_max": 1,
+        "worst_at_max": "1",
+        "floor_total_at_max": "1",
+        "boundary": [],
+        "settlements": [
+          { "qty": 1, "mask": 7, "fills": [1, 0, 0], "out_atoms": "1", "refunds": ["0", "1", "1"] },
+          { "qty": 1, "mask": 6, "fills": [0, 1, 0], "out_atoms": "1", "refunds": ["1", "0", "1"] }
+        ]
+      }
+    },
+    {
+      "name": "upper_bounds",
+      "note": "Largest v1 caps and prices: each deposit is 10^17 quote atoms, the order holds 3 x 10^17.",
+      "requested": 1000000,
+      "floor_atoms": "100000000000",
+      "bids": [
+        { "slot": "A", "cap": 1000000, "px_atoms": "100000000000", "deposit_atoms": "100000000000000000" },
+        { "slot": "B", "cap": 1000000, "px_atoms": "100000000000", "deposit_atoms": "100000000000000000" },
+        { "slot": "C", "cap": 1000000, "px_atoms": "100000000000", "deposit_atoms": "100000000000000000" }
+      ],
+      "expect": {
+        "at_request": { "normal": "100000000000000000", "no_a": "100000000000000000", "no_b": "100000000000000000", "no_c": "100000000000000000" },
+        "required_at_request": "100000000000000000",
+        "q_max": 1000000,
+        "worst_at_max": "100000000000000000",
+        "floor_total_at_max": "100000000000000000",
+        "boundary": [],
+        "settlements": [
+          { "qty": 1000000, "mask": 7, "fills": [1000000, 0, 0], "out_atoms": "100000000000000000", "refunds": ["0", "100000000000000000", "100000000000000000"] },
+          { "qty": 1000000, "mask": 6, "fills": [0, 1000000, 0], "out_atoms": "100000000000000000", "refunds": ["100000000000000000", "0", "100000000000000000"] }
+        ]
+      }
+    }
+  ]
+}

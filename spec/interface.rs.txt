@@ -1,0 +1,268 @@
+#[soroban_sdk::contractargs(name = "Args")]
+#[soroban_sdk::contractclient(name = "Client")]
+pub trait Contract {
+    fn fund(
+        env: soroban_sdk::Env,
+        key: OrderKey,
+        slot: u32,
+        cap: u32,
+        px_atoms: i128,
+        expires_at: u64,
+    ) -> Result<i128, Error>;
+    fn open(env: soroban_sdk::Env, key: OrderKey, terms: Terms) -> Result<(), Error>;
+    fn pair(env: soroban_sdk::Env) -> Pair;
+    fn seal(env: soroban_sdk::Env, key: OrderKey, qty: u32) -> Result<Seal, Error>;
+    fn claim(env: soroban_sdk::Env, key: OrderKey, slot: u32) -> Result<i128, Error>;
+    fn order(env: soroban_sdk::Env, key: OrderKey) -> Option<Order>;
+    fn quote(env: soroban_sdk::Env, key: OrderKey) -> Result<Stress, Error>;
+    fn cancel(env: soroban_sdk::Env, key: OrderKey) -> Result<(), Error>;
+    fn expire(env: soroban_sdk::Env, key: OrderKey) -> Result<(), Error>;
+    fn settle(
+        env: soroban_sdk::Env,
+        key: OrderKey,
+        expected_mask: u32,
+        min_out_atoms: i128,
+    ) -> Result<Receipt, Error>;
+    fn preview(env: soroban_sdk::Env, key: OrderKey) -> Result<Plan, Error>;
+    fn reserves(env: soroban_sdk::Env) -> Reserves;
+    fn __constructor(
+        env: soroban_sdk::Env,
+        base: soroban_sdk::Address,
+        quote: soroban_sdk::Address,
+    );
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Bid {
+    pub cap: u32,
+    pub px_atoms: i128,
+    pub remaining_atoms: i128,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Book {
+    pub a: Slot,
+    pub b: Slot,
+    pub c: Slot,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Pair {
+    pub base: soroban_sdk::Address,
+    pub quote: soroban_sdk::Address,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Plan {
+    pub fills: Fills,
+    pub mask: u32,
+    pub out_atoms: i128,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Seal {
+    pub floor_total: i128,
+    pub q_max: u32,
+    pub qty: u32,
+    pub sealed_at: u64,
+    pub worst_atoms: i128,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Fills {
+    pub a: u32,
+    pub b: u32,
+    pub c: u32,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Order {
+    pub book: Book,
+    pub phase: Phase,
+    pub receipt: ReceiptRecord,
+    pub seal: SealRecord,
+    pub terms: Terms,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Terms {
+    pub buyers: Buyers,
+    pub expires_at: u64,
+    pub floor_atoms: i128,
+    pub requested: u32,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Buyers {
+    pub a: soroban_sdk::Address,
+    pub b: soroban_sdk::Address,
+    pub c: soroban_sdk::Address,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Stress {
+    pub at_request: Scenarios,
+    pub q_max: u32,
+    pub worst_at_max: Option<i128>,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Receipt {
+    pub plan: Plan,
+    pub settled_at: u64,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct OrderKey {
+    pub nonce: u64,
+    pub seller: soroban_sdk::Address,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Reserves {
+    pub balance_atoms: i128,
+    pub owed_atoms: i128,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Scenarios {
+    pub no_a: Option<i128>,
+    pub no_b: Option<i128>,
+    pub no_c: Option<i128>,
+    pub normal: Option<i128>,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Slot {
+    Empty,
+    Funded(Bid),
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Phase {
+    Funding,
+    Sealed,
+    Settled,
+    Cancelled,
+    Expired,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum SealRecord {
+    Absent,
+    Present(Seal),
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum ReceiptRecord {
+    Absent,
+    Present(Receipt),
+}
+#[soroban_sdk::contracterror]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Error {
+    BadPair = 1,
+    BadParty = 2,
+    BadKey = 3,
+    AlreadyExists = 4,
+    NotFound = 5,
+    WrongPhase = 6,
+    BadDeadline = 7,
+    DeadlinePassed = 8,
+    TooEarly = 9,
+    BadSlot = 10,
+    BadQty = 11,
+    BadPrice = 12,
+    SlotFunded = 13,
+    Incomplete = 14,
+    Ineligible = 15,
+    UnsafeSize = 16,
+    NoCoverage = 17,
+    RouteChanged = 18,
+    BadMinimum = 19,
+    NoRefund = 20,
+    ShortInventory = 21,
+    Arithmetic = 22,
+    Insolvent = 23,
+    BadDelta = 24,
+}
+#[soroban_sdk::contractevent(topics = ["funded"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct FundedEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    #[topic]
+    pub slot: u32,
+    pub buyer: soroban_sdk::Address,
+    pub cap: u32,
+    pub px_atoms: i128,
+    pub deposited_atoms: i128,
+}
+#[soroban_sdk::contractevent(topics = ["opened"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct OpenedEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    pub requested: u32,
+    pub floor_atoms: i128,
+    pub expires_at: u64,
+}
+#[soroban_sdk::contractevent(topics = ["sealed"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct SealedEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    pub qty: u32,
+    pub q_max: u32,
+    pub floor_total: i128,
+    pub worst_atoms: i128,
+}
+#[soroban_sdk::contractevent(topics = ["claimed"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct ClaimedEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    #[topic]
+    pub slot: u32,
+    pub buyer: soroban_sdk::Address,
+    pub refund_atoms: i128,
+}
+#[soroban_sdk::contractevent(topics = ["expired"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct ExpiredEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    pub timestamp: u64,
+}
+#[soroban_sdk::contractevent(topics = ["settled"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct SettledEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    pub mask: u32,
+    pub fills: Fills,
+    pub out_atoms: i128,
+    pub settled_at: u64,
+}
+#[soroban_sdk::contractevent(topics = ["cancelled"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct CancelledEvent {
+    #[topic]
+    pub seller: soroban_sdk::Address,
+    #[topic]
+    pub nonce: u64,
+    pub timestamp: u64,
+}
+

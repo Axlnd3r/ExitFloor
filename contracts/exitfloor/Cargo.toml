@@ -1,0 +1,20 @@
+[package]
+name = "exitfloor"
+description = "Soroban contract that sizes a permissioned-asset sale against the loss of any one funded buyer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+# Test-only: reads the golden spec/vectors.json. Already in the testutils tree.
+serde_json = "1"

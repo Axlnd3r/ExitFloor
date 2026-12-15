@@ -1,0 +1,8 @@
+/target/
+**/test_snapshots/
+# Stellar CLI identities and network config can hold secret keys.
+/.stellar/
+.env
+*.env
+__pycache__/
+/evidence/raw/
