@@ -1,15 +1,19 @@
-# Mulai mengerjakan kontrak ExitFloor
+# Mulai menggunakan Outro
 
-Paket ini berisi spesifikasi siap implementasi. Kontrak Soroban belum dibuat atau di-deploy. README dan blueprint ditulis dalam bahasa Inggris agar bisa dipakai sebagai dokumentasi teknis dan dasar submission. Petunjuk ini untuk pemilik proyek.
+Outro adalah nama baru ExitFloor. Kontrak Soroban sudah diuji di Stellar testnet pada 15 Desember 2026. Nama teknis kontrak dan tautan bukti tetap memakai ExitFloor.
+
+Buka `Outro.html` dari paket demo atau ikuti panduan [README](README.md#how-to-run) untuk menjalankan aplikasi lokal. Masukkan 801 tBILL agar terlihat kekurangan 0,01 tUSD. Pilih **Max safe**, lalu **Simulate exit** dan **Buyer A**. Simulasi ini berjalan tanpa dompet dan tidak mengirim transaksi.
+
+Pilih **Testnet app** lalu **Verify demo order** untuk memeriksa hasil penjualan di Stellar tanpa dompet. Jika data order tidak tersedia, aplikasi mencoba memeriksa empat transaksi historis. Untuk memakai dompet, jalankan aplikasi lewat server lokal atau HTTPS dan pilih Stellar Testnet. Penandatanganan melalui ekstensi dompet belum diuji langsung.
 
 ## 1. Siapkan folder
 
 1. Ekstrak ZIP. Buka direktori yang langsung memuat `AGENTS.md` dan `BLUEPRINT.md` di WSL/Ubuntu atau IDE. Jika proyek sudah ada, gabungkan isi secara selektif. Pertahankan instruksi dan perubahan milikmu yang sudah ada.
 2. Pilih satu alat yang mengerjakan kontrak pada satu waktu. Untuk Codex ada `AGENTS.md`. Untuk Claude Code ada `CLAUDE.md`. Di AGY atau alat lain, masukkan prompt di bawah dan pastikan alat mendapat akses ke folder yang sama.
 3. Jalankan `python3 tools/check_vectors.py` dari folder tersebut. Hasil acuan adalah `PASS  7 books / 40281 allocation checks` diikuti `PASS  15309 small books: binary search equals linear scan` (checker di repo ini ditulis ulang; angka lama 27376 berasal dari checker yang tidak ikut dalam kit). Ini pengujian hitungan, bukan pengujian blockchain. Jika menggunakan Windows, jalankan perintah Linux di WSL.
-4. Minta implementasi M0–M5. Fase M6 khusus testnet dilakukan setelah build dan pemeriksaan lokal.
+4. M0 sampai M6 sudah dijalankan. Gunakan `bash scripts/check.sh` untuk menguji kontrak secara lokal. Menjalankan ulang M6 akan membuat transaksi testnet baru.
 
-## 2. Prompt implementasi yang bisa langsung ditempel
+## 2. Arsip prompt implementasi kontrak awal
 
 ```text
 Implement the ExitFloor smart contract in this repository. Work through M0–M5 in AGENTS.md. Read README.md, BLUEPRINT.md, docs/ACCEPTANCE.md, spec/vectors.json and EVIDENCE.md before editing. Inspect the existing checkout and preserve my changes. Respond to me in Indonesian. Keep code identifiers and public repository documentation in English.

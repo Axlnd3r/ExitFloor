@@ -1,6 +1,17 @@
 # Evidence ledger
 
-Only results that were actually run are listed as done. Updated 15 December 2026.
+Only results that were actually run are listed as done. Updated 21 December 2026.
+
+## Verification on 21 December
+
+- `bash scripts/check.sh` passed with 39 contract tests, seven golden books, 40,281 allocation checks, 15,309 small books and the unchanged 27,668-byte Wasm below.
+- Horizon returned success for all 30 recorded transactions. A browser read at testnet ledger 6359567 showed the 800-unit seal, A/B/C allocations of 0/400/400 and 776 tUSD paid. With the live order endpoint deliberately unavailable locally, the browser confirmed four linked hashes on Horizon.
+- In `web/`, 14 Node tests and the browser build passed. `npm run verify:testnet` checked the receipt, remaining deposits and reserve coverage, then simulated an unsigned `open`. No new order was submitted.
+- Wallet tests used an ephemeral in-memory signer. No wallet extension was available for the end-to-end test. The original deployment and on-chain transactions are from the 15 December CLI run. See [UI checks](web/CHECKS.md).
+
+## Earlier checks
+
+The 16 December offline simulator passed four Node tests, including the 800/801 boundary and reconciliation across all 1,000 sizes and four routes. The interactive preview matched all four 800-unit payouts.
 
 | Claim | Evidence | Kind | Status |
 | --- | --- | --- | --- |

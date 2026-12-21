@@ -1,4 +1,6 @@
-# ExitFloor · Soroban implementation blueprint
+# Outro · Soroban implementation blueprint
+
+The Rust crate, contract type and recorded testnet evidence retain the original ExitFloor identifiers.
 
 Version 1.0 · 15 December 2026 · target Stellar testnet · normative for this kit
 
