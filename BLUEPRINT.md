@@ -1,4 +1,4 @@
-# Outro · Soroban implementation blueprint
+# ExitFloor · Soroban implementation blueprint
 
 The Rust crate, contract type and recorded testnet evidence retain the original ExitFloor identifiers.
 

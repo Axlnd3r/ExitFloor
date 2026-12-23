@@ -1,10 +1,10 @@
-# Mulai menggunakan Outro
+# Catatan pemilik ExitFloor
 
-Outro adalah nama baru ExitFloor. Kontrak Soroban sudah diuji di Stellar testnet pada 15 Desember 2026. Nama teknis kontrak dan tautan bukti tetap memakai ExitFloor.
+Catatan ini untuk pemilik proyek, bukan untuk pengguna. Kontrak Soroban sudah diuji di Stellar testnet pada 15 Desember 2026. Nama Outro tidak dipakai lagi.
 
-Buka `Outro.html` dari paket demo atau ikuti panduan [README](README.md#how-to-run) untuk menjalankan aplikasi lokal. Masukkan 801 tBILL agar terlihat kekurangan 0,01 tUSD. Pilih **Max safe**, lalu **Simulate exit** dan **Buyer A**. Simulasi ini berjalan tanpa dompet dan tidak mengirim transaksi.
+Ikuti panduan [README](../../README.md#run-it) untuk menjalankan aplikasi lokal. Masukkan 801 tBILL agar terlihat kekurangan 0,01 tUSD. Pilih **Max safe**, lalu **Simulate exit** dan **Buyer A**. Simulasi ini berjalan tanpa dompet dan tidak mengirim transaksi.
 
-Pilih **Testnet app** lalu **Verify demo order** untuk memeriksa hasil penjualan di Stellar tanpa dompet. Jika data order tidak tersedia, aplikasi mencoba memeriksa empat transaksi historis. Untuk memakai dompet, jalankan aplikasi lewat server lokal atau HTTPS dan pilih Stellar Testnet. Penandatanganan melalui ekstensi dompet belum diuji langsung.
+Buka **Order desk** lalu pilih **Verify demo order** untuk memeriksa hasil penjualan di Stellar tanpa dompet. Jika data order tidak tersedia, aplikasi mencoba memeriksa empat transaksi historis. Untuk memakai dompet, jalankan aplikasi lewat server lokal atau HTTPS dan pilih Stellar Testnet. Penandatanganan melalui ekstensi dompet belum diuji langsung.
 
 ## 1. Siapkan folder
 

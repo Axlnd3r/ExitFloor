@@ -24,7 +24,13 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 | `tools/check_vectors.py` | Independent offline model check, stdlib only |
 | `scripts/check.sh` · `scripts/demo.sh` | All gates · one-command local demo |
 | `scripts/testnet-demo.sh` · `tools/verify_testnet_evidence.py` | Testnet run with evidence · Horizon check of recorded hashes |
-| `evidence/` | Testnet run records; raw CLI logs stay in git-ignored `evidence/raw/` |
+| `evidence/` | Testnet run records and market evidence; raw CLI logs stay in git-ignored `evidence/raw/` |
+| `web/src/sandbox.mjs` · `live.js` | One-click testnet sale with keys generated in the browser |
+| `web/src/mainnet.mjs` · `check.js` | Read-only mainnet asset check through Horizon |
+| `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
+| `scripts/e2e.sh` | Runs the browser's sale against the compiled contract on `tools/localnet` |
+| `tools/permission_history.mjs` | Counts approval withdrawals of a real asset from Horizon |
+| `docs/internal/` | Owner notes. Not part of the public documentation |
 
 ## Toolchain
 
@@ -45,6 +51,8 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 stellar contract build --locked
 ```
+
+The web app has its own gates: `npm test` in `web/` and `bash scripts/e2e.sh`.
 
 Report the real output of each gate. Record new results in `EVIDENCE.md`.
 

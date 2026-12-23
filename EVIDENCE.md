@@ -1,13 +1,30 @@
 # Evidence ledger
 
-Only results that were actually run are listed as done. Updated 21 December 2026.
+Only results that were actually run are listed as done. Updated 23 December 2026.
+
+## Verification on 23 December
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| Live sale, losing buyer A | 800 tBILL for 776 tUSD. 801 refused with `UnsafeSize`, the old route refused with `RouteChanged`, the plain batch recorded as failed with `not_authorized`, refunds 594 and 192, escrow at zero | `scripts/e2e.sh`, local ledger |
+| Live sale, losing buyer B | 800 tBILL for 786 tUSD, refunds 392 and 384, escrow at zero | `scripts/e2e.sh`, local ledger |
+| Live sale with lagging and busy RPC answers | Same result as above | `scripts/e2e.sh`, local ledger |
+| Live sale button in Chrome, 1280 px and 390 px wide | Completed, no console errors | Local ledger |
+| Deploying the published Wasm hash for a new pair | Accepted, no restoration needed, resource fee 2.27 XLM | Testnet RPC simulation at ledger 6393261. Nothing was sent |
+| Web unit tests | 17 passed | `npm test` |
+| BENJI approvals | 5 withdrawals in 120 days. [Record](evidence/benji-permissions-20261223.md) | Mainnet read through Horizon |
+| Asset check panel | Shows the recorded BENJI answer correctly | Chrome with the recorded Horizon data |
+| Contract gates on a second machine | `scripts/check.sh` passed: 39 contract tests, model check, formatting, Clippy, same exported interface | Linux x86_64, Rust 1.95.0, Stellar CLI 30.0.1 |
+| Wasm rebuilt on that machine | 27,668 bytes, the published size. **The hash differs** (`080088e6…`). That machine had no prebuilt standard library for `wasm32v1-none` and compiled its own, so this neither proves nor disproves reproducibility. CI reports the comparison with the official toolchain | Local build, used for the local-ledger rows above |
+
+Not yet done: a complete live sale on the public testnet. The local ledger runs the contract in the validators' host, but it is not the network. When you run one, **Copy transaction list** in the app produces the record.
 
 ## Verification on 21 December
 
 - `bash scripts/check.sh` passed with 39 contract tests, seven golden books, 40,281 allocation checks, 15,309 small books and the unchanged 27,668-byte Wasm below.
 - Horizon returned success for all 30 recorded transactions. A browser read at testnet ledger 6359567 showed the 800-unit seal, A/B/C allocations of 0/400/400 and 776 tUSD paid. With the live order endpoint deliberately unavailable locally, the browser confirmed four linked hashes on Horizon.
 - In `web/`, 14 Node tests and the browser build passed. `npm run verify:testnet` checked the receipt, remaining deposits and reserve coverage, then simulated an unsigned `open`. No new order was submitted.
-- Wallet tests used an ephemeral in-memory signer. No wallet extension was available for the end-to-end test. The original deployment and on-chain transactions are from the 15 December CLI run. See [UI checks](web/CHECKS.md).
+- Wallet tests used an ephemeral in-memory signer. No wallet extension was available for the end-to-end test. The original deployment and on-chain transactions are from the 15 December CLI run. See [UI checks](docs/internal/UI-CHECKS.md).
 
 ## Earlier checks
 
@@ -39,6 +56,6 @@ The 16 December offline simulator passed four Node tests, including the 800/801 
 
 - Host tests use contract addresses for participants. G-account trustlines and issuer flags are covered by one testnet run, not by repeated or adversarial network tests.
 - The testnet run did not exercise the failed-payout rollback, expiry or cancellation on chain; those are host tests only.
-- Byte-for-byte Wasm reproducibility on another machine has not been checked.
+- Byte-for-byte Wasm reproducibility is not confirmed. See the rebuild of 23 December above.
 - Archival and restoration of order entries has not been exercised.
-- `START-HERE.md` originally quoted `27376 allocation checks` from a checker that was not part of this kit. The checker here is a new implementation and reports `40281`.
+- `docs/internal/START-HERE.md` originally quoted `27376 allocation checks` from a checker that was not part of this kit. The checker here is a new implementation and reports `40281`.
