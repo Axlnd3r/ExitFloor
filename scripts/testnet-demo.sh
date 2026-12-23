@@ -129,7 +129,7 @@ BASE=$(stellar contract id asset --asset "$TBILL" --network "$NET")
 step "Deploy tUSD SAC" tx stellar contract asset deploy --asset "$TUSD" --source-account "$P-deployer" --network "$NET"
 QUOTE=$(stellar contract id asset --asset "$TUSD" --network "$NET")
 [ "$LAST" = "$QUOTE" ] || die "tUSD SAC id mismatch: deployed $LAST, canonical $QUOTE"
-step "Upload and deploy ExitFloor" tx stellar contract deploy --wasm "$WASM" --source-account "$P-deployer" \
+step "Upload and deploy Outro" tx stellar contract deploy --wasm "$WASM" --source-account "$P-deployer" \
   --network "$NET" -- --base "$BASE" --quote "$QUOTE"
 CID=$LAST
 [[ $CID == C* ]] || die "unexpected contract id: $CID"
@@ -174,7 +174,7 @@ cat >>"$OUT" <<EOF
 
 | Item | Value |
 | --- | --- |
-| ExitFloor contract | [\`$CID\`]($EXPLORER/contract/$CID) |
+| Outro contract | [\`$CID\`]($EXPLORER/contract/$CID) |
 | tBILL SAC (base) | [\`$BASE\`]($EXPLORER/contract/$BASE) |
 | tUSD SAC (quote) | [\`$QUOTE\`]($EXPLORER/contract/$QUOTE) |
 | tBILL issuer | \`$BILL_ISSUER\` |

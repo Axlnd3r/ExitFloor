@@ -33,7 +33,7 @@ Stellar testnet, started ${began.toISOString().slice(0,16).replace('T',' ')} UTC
 ${contract('Blend V2 pool',result.pool)}
 ${contract('Keeper',result.keeper)}
 ${contract('Flash seller',result.seller)}
-${contract('ExitFloor',result.exitFloor)}
+${contract('Outro',result.exitFloor)}
 
 | Wasm | SHA-256 |
 | --- | --- |
@@ -45,6 +45,6 @@ The pool's Wasm \`${BLEND_POOL.slice(0,8)}…\` is Blend's own. The price feed a
 | --- | --- | --- |
 ${rows.join('\n')}
 
-Steps with several transactions link to one of them. After the run the script read the balances back: the keeper, the flash seller and ExitFloor held nothing, and the keeper had no position left in the pool.
+Steps with several transactions link to one of them. After the run the script read the balances back: the keeper, the flash seller and Outro held nothing, and the keeper had no position left in the pool.
 `);
 console.log(`\nWritten to ${output} after ${minutes} minutes.`);

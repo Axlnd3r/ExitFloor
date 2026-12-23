@@ -20,7 +20,7 @@ runView(section,{
     const plain=card('Plain batch sale','0 tBILL sold',[
       `Buyer ${result.revoked} was no longer approved, so the ledger rejected the whole transaction.`],'lost');
     plain.append(link('Failed transaction',explorer('tx',failed.hash)));
-    const floor=card('ExitFloor',`${result.size} tBILL sold`,[
+    const floor=card('Outro',`${result.size} tBILL sold`,[
       `${money(result.out)} tUSD at an average of ${money(result.average)}. The floor was ${money(result.floor)}.`,
       `The seller keeps ${result.kept} of ${holding.toLocaleString('en-US')} tBILL to sell later.`],'kept');
     floor.append(link('This run’s contract',explorer('contract',result.contract)));

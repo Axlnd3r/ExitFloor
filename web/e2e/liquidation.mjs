@@ -35,7 +35,7 @@ test('a liquidator without cash or approval clears the loan after a buyer is los
   assert.equal(result.received,result.repaid+result.gain);
   assert.ok(result.repaid>750n*unit && result.repaid<761n*unit,String(result.repaid));
   assert.ok(result.surplus>22n*unit && result.surplus<23n*unit,String(result.surplus));
-  assert.match(steps.get('code').note,/^Uploaded 4 of 5/);           // the ledger starts with ExitFloor only
+  assert.match(steps.get('code').note,/^Uploaded 4 of 5/);           // the ledger starts with Outro only
   assert.equal(steps.get('ordinary').state,'refused');
 });
 test('a second run finds the contracts already installed, and buyer B may be the one lost',async()=>{

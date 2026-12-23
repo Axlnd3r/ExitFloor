@@ -1,6 +1,6 @@
 [package]
 name = "exitfloor-localnet"
-description = "In-memory Stellar ledger for end-to-end tests of the ExitFloor web app"
+description = "In-memory Stellar ledger for end-to-end tests of the Outro web app"
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"

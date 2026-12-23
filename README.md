@@ -1,14 +1,16 @@
-# ExitFloor
+# Outro
 
 **Sell a gated Stellar asset at your floor price, even when the issuer is closed.**
 
 BENJI is Franklin Templeton's tokenized money market fund, with more than a billion dollars on Stellar. Approved wallets may pass it on at any hour, but the fund [redeems it for cash only in business hours](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). We measured what that means for holders: **102 of 359 redemption requests had to wait, for a median of 13.9 hours and up to 92 hours.** Money sent by ACH then takes another two to three business days. On the Stellar exchange, nobody bids for BENJI at all.
 
-ExitFloor is a Soroban contract for selling at those hours. Three approved buyers deposit cash. The contract works out how much can safely be sold at the seller's minimum price, and asset and cash change hands in one transaction, on any day at any time.
+Outro is a Soroban contract for selling at those hours. Three approved buyers deposit cash. The contract works out how much can safely be sold at the seller's minimum price, and asset and cash change hands in one transaction, on any day at any time.
 
 [Open the app](https://axlnd3r.github.io/ExitFloor/) · [Run it locally](#run-it) · [Testnet record](evidence/testnet-live-sale-20261223.md) · [What was checked](EVIDENCE.md)
 
 ![Every BENJI redemption request from 25 August to 23 December 2026 by weekday and hour in New York. Requests before 5 PM on weekdays settled within minutes, except on holidays. All others had to wait.](docs/benji-redemptions.png)
+
+*Outro was called ExitFloor until 23 December 2026. The repository address, the contract code and earlier records keep the old name, so the code can still be matched with its published hash.*
 
 ## The problem in numbers
 
@@ -36,7 +38,7 @@ cd web && npm ci && npm start
 Open <http://127.0.0.1:4178>. No wallet, key or account is needed.
 
 1. **Exit check.** Press **Check my exits**. The page reads mainnet and shows three ways out of BENJI, or of another asset, at this moment: the open market, the issuer, and approved buyers.
-2. **Live sale.** Press **Start live sale**. The page issues a gated asset on testnet with throwaway accounts, deploys a fresh copy of the contract and sells 800 units. Halfway through, the issuer withdraws a buyer's approval. An ordinary batch payment for the same sale fails on the ledger, and ExitFloor still settles. It takes about 90 seconds, and every step links to its transaction.
+2. **Live sale.** Press **Start live sale**. The page issues a gated asset on testnet with throwaway accounts, deploys a fresh copy of the contract and sells 800 units. Halfway through, the issuer withdraws a buyer's approval. An ordinary batch payment for the same sale fails on the ledger, and Outro still settles. It takes about 90 seconds, and every step links to its transaction.
 3. **Blend loan.** Press **Start liquidation**. The page opens a private pool from Blend's own published contract, makes a loan, lets the price fall and liquidates it. It takes about 20 minutes, because Blend raises its offer over 200 ledgers.
 4. **Order desk → Verify demo order.** Reads the sale of 15 December from the deployed contract and compares its receipt.
 
@@ -63,7 +65,7 @@ Each further day until the buyer's own redemption money arrives adds about 27 US
 | Offers on the Stellar exchange | Assets with active bids | No bids, and no minimum on the average price |
 | Ordinary atomic batch payment | Free, no contract | One buyer without approval fails the whole transaction |
 | [RedStone Settle](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) | Auctions among approved liquidators | The report says it runs on EVM chains, not on Stellar |
-| **ExitFloor** | A known set of approved buyers, at any hour | Does not find buyers or discover the price |
+| **Outro** | A known set of approved buyers, at any hour | Does not find buyers or discover the price |
 
 Use something simpler if anyone can hold the asset, or if you can wait for the issuer.
 
@@ -71,15 +73,15 @@ Use something simpler if anyone can hold the asset, or if you can wait for the i
 
 We measured before we believed our own story, and it moved the project.
 
-- **The common problem is a closed door, not a lost buyer.** We first built ExitFloor for the case that a buyer loses approval in the middle of a sale. On mainnet that is rare: [5 withdrawals among 1,414 approved wallets in 120 days](evidence/benji-permissions-20261223.md), or about one order in 270,000. Waiting for the issuer hits more than one request in four. The size limit below is a safety margin. The opening hours are the reason to use it.
-- **The fund's own rules leave the side door open.** The [prospectus](https://www.franklintempleton.com/forms-literature/download-preview/9001-P) lets approved wallets transfer shares to each other at any hour, and not necessarily at net asset value. It also says that the transfer agent does not bring buyers and sellers together. ExitFloor is the missing settlement step. It never holds the asset, so the contract itself needs no approval.
+- **The common problem is a closed door, not a lost buyer.** We first built Outro for the case that a buyer loses approval in the middle of a sale. On mainnet that is rare: [5 withdrawals among 1,414 approved wallets in 120 days](evidence/benji-permissions-20261223.md), or about one order in 270,000. Waiting for the issuer hits more than one request in four. The size limit below is a safety margin. The opening hours are the reason to use it.
+- **The fund's own rules leave the side door open.** The [prospectus](https://www.franklintempleton.com/forms-literature/download-preview/9001-P) lets approved wallets transfer shares to each other at any hour, and not necessarily at net asset value. It also says that the transfer agent does not bring buyers and sellers together. Outro is the missing settlement step. It never holds the asset, so the contract itself needs no approval.
 - **The ledger is more exact than the prospectus.** "Business hours" turn out to be about midnight to 5 PM New York time, and everything else waits until 7:31 AM on the next business day. That rule explains 348 of the 359 cases, and a test replays all of them.
 - **No contract on Stellar holds BENJI today**, so no lending pool takes it as collateral. The Blend keeper is for a pool that wants to. We do not claim that one is waiting.
 - **Blend's real pool behaves differently from what we assumed.** It refuses to liquidate more of a loan than brings it back to health, and an auction only opens one ledger after it is created. We found both by testing against the published contract instead of a mock.
 
 ## How the size is chosen
 
-![The simulator at the top of the page: 800 tBILL is the largest safe sale at a floor of 0.97 tUSD](docs/exitfloor.png)
+![The simulator at the top of the page: 800 tBILL is the largest safe sale at a floor of 0.97 tUSD](docs/outro.png)
 
 The seller holds 1,000 tBILL and wants an average of at least 0.97 tUSD.
 
@@ -119,7 +121,7 @@ The keeper replaces both things a liquidator lacks, the cash and the approval. O
 | --- | ---: | ---: |
 | 1. Borrow the size to sell from the pool, as a flash loan | +800 | |
 | 2. Take over the auctioned share of the loan: its debt and its collateral | +822.68 | 760 owed |
-| 3. Sell through ExitFloor to the buyers who are still approved | -800 | +776 |
+| 3. Sell through Outro to the buyers who are still approved | -800 | +776 |
 | 4. Repay the debt with the buyers' cash | | -760 |
 | 5. Return the flash loan out of the collateral | -800 | |
 | Left for the borrower, or another approved address | **22.68** | |
@@ -127,12 +129,12 @@ The keeper replaces both things a liquidator lacks, the cash and the approval. O
 
 If any step fails, none of them happens.
 
-Before that, the liquidator calls `arm`. ExitFloor locks a size only for a seller that holds the asset, and the keeper holds nothing. So it borrows the collateral for the length of one call, locks 800 units and gives it back. From then on the sale survives losing any one buyer while Blend's auction runs.
+Before that, the liquidator calls `arm`. Outro locks a size only for a seller that holds the asset, and the keeper holds nothing. So it borrows the collateral for the length of one call, locks 800 units and gives it back. From then on the sale survives losing any one buyer while Blend's auction runs.
 
 - **The issuer** approves three contracts once: the pool, the keeper and its flash seller. The asset contract still refuses every receiver without approval, so this opens no side door.
 - **The liquidator** signs four calls: `open`, `arm`, `liquidate`, and `cancel` if someone else was faster. It can demand a minimum gain.
 - **Blend** needs no change. We test against its published V2 pool contract, Wasm hash `a41fc53d…`, which is the one behind [the Fixed V2 pool on mainnet](https://stellar.expert/explorer/public/contract/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD).
-- **ExitFloor** is unchanged too. The keeper is an ordinary seller to it.
+- **Outro** is unchanged too. The keeper is an ordinary seller to it.
 
 There are two contracts because Soroban does not let a contract be called again while it is still running. The [keeper](contracts/keeper/src/lib.rs) takes the loan, and the [flash seller](contracts/flash-seller/src/lib.rs) receives it and sells.
 
@@ -151,7 +153,7 @@ What it does not solve: buyers still have to be found. We have not tested V2.1 o
 
 These are from the first run on 15 December. [All 30 transactions](evidence/testnet-20261215075822.md).
 
-The live sale deploys the same Wasm hash again for each visitor. In [the run of 23 December](evidence/testnet-live-sale-20261223.md), the plain batch [failed in ledger 6394586](https://stellar.expert/explorer/testnet/tx/70e19af26a1ca2ae7919a27658b6ee54c9f89a9a324819b86f32c015fe799f96) and ExitFloor [settled in the next one](https://stellar.expert/explorer/testnet/tx/63db7a6e8abcfa0d2b30d40b3b502e280741d745fc67c8d030b34a02d78e37d1).
+The live sale deploys the same Wasm hash again for each visitor. In [the run of 23 December](evidence/testnet-live-sale-20261223.md), the plain batch [failed in ledger 6394586](https://stellar.expert/explorer/testnet/tx/70e19af26a1ca2ae7919a27658b6ee54c9f89a9a324819b86f32c015fe799f96) and Outro [settled in the next one](https://stellar.expert/explorer/testnet/tx/63db7a6e8abcfa0d2b30d40b3b502e280741d745fc67c8d030b34a02d78e37d1).
 
 ## Real, simulated and missing
 
@@ -199,7 +201,7 @@ The Rust commands need [rustup](https://rustup.rs) and [Stellar CLI 30.0.1](http
 
 ## Known limits
 
-- BENJI's prospectus warns that a transfer at a price other than net asset value may have legal implications in certain circumstances. No lawyer and no issuer has reviewed ExitFloor.
+- BENJI's prospectus warns that a transfer at a price other than net asset value may have legal implications in certain circumstances. No lawyer and no issuer has reviewed Outro.
 - Exactly three buyers, one asset pair per deployment, whole units, and orders of one hour at most.
 - The size limit covers the loss of one buyer. If two lose approval, the seller can cancel or let the order expire, and all deposits are returned.
 - A deposited bid cannot be changed or withdrawn before the order closes. Buyers earn nothing for waiting.

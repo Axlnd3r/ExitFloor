@@ -1,6 +1,6 @@
 // A complete sale on a real network with accounts that exist only for this run.
 // The page creates every key, funds the accounts through Friendbot, deploys a fresh
-// instance of the published ExitFloor Wasm and plays all five roles. No key is stored.
+// instance of the published Outro Wasm and plays all five roles. No key is stored.
 import {Account, Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Contract, Keypair, Networks,
   Operation, TransactionBuilder, hash, scValToNative, xdr} from '@stellar/stellar-sdk/base';
 import {assembleTransaction} from '@stellar/stellar-sdk/rpc';
@@ -155,7 +155,7 @@ export class Sandbox{
       ],['issuer','cash',...holders],onHash);
       return {hash,note:`Holding tBILL needs issuer approval. The seller owns ${holding.toLocaleString('en-US')}.`};
     });
-    await this.step('contract','Deploy a fresh ExitFloor for this pair',async onHash=>{
+    await this.step('contract','Deploy a fresh Outro for this pair',async onHash=>{
       await Promise.all([[this.base,'issuer'],[this.quote,'cash']].map(([asset,role])=>
         this.deploy(Operation.createStellarAssetContract({asset}),role,()=>{})));
       if(this.code) await this.install(this.code,'seller');
@@ -196,7 +196,7 @@ export class Sandbox{
         asset:this.base,flags:{authorized:false}})],['issuer'],onHash);
       return {hash,note:`${name} can no longer receive tBILL.`};
     });
-    await this.step('batch','The same sale as a plain batch, without ExitFloor',async onHash=>{
+    await this.step('batch','The same sale as a plain batch, without Outro',async onHash=>{
       const hash=await this.plainBatch(index,onHash);
       return {hash,refused:true,note:`Failed on the ledger. ${name} is not authorized, so nothing was sold.`};
     });

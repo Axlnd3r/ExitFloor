@@ -11,7 +11,7 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 | Fund rules behind it | Redemptions in business hours only, transfers between approved wallets at any hour, ACH money two to three business days later | [BENJI prospectus of 1 August 2026](https://www.franklintempleton.com/forms-literature/download-preview/9001-P) |
 | Market quotes | No path and no offer for BENJI, 1,150.43 USDC for 1,000 USDY | Mainnet read through Horizon |
 | **Check my exits** in Chrome, 1280 px and 390 px wide | Three exits shown for BENJI and USDY, also for a simulated Friday evening. No console errors | Recorded Horizon answers, not a live read |
-| Blend liquidation, losing buyer A | A liquidator without cash or approval got 776 tUSD from the buyers, repaid the debt and kept the rest. 22.68 tBILL went back to the borrower. Keeper, flash seller and ExitFloor ended at zero | `scripts/e2e.sh`, local ledger, Blend's published pool Wasm |
+| Blend liquidation, losing buyer A | A liquidator without cash or approval got 776 tUSD from the buyers, repaid the debt and kept the rest. 22.68 tBILL went back to the borrower. Keeper, flash seller and Outro ended at zero | `scripts/e2e.sh`, local ledger, Blend's published pool Wasm |
 | Blend liquidation, losing buyer B | 786 tUSD from the buyers | Same |
 | Direct liquidation by a lender with cash but no approval | Repaying is accepted, taking the collateral is refused | Same |
 | Refusals of the keeper | Too early in the auction, debt not covered, gain below the minimum, two buyers lost, wrong caller: nothing moves | 10 host tests with Blend's pool Wasm |

@@ -4,7 +4,7 @@ import {readCodes} from '../codes.mjs';
 import {BLEND_POOL, predict} from '../src/liquidation.mjs';
 import {WASM_HASH, digest} from '../src/sandbox.mjs';
 
-test('the page ships the published ExitFloor and Blend code',async()=>{
+test('the page ships the published Outro and Blend code',async()=>{
   const codes=await readCodes();
   assert.equal(digest(codes.pool),BLEND_POOL);
   assert.equal(digest(codes.exitfloor),WASM_HASH);

@@ -22,7 +22,7 @@ The following checks cover the original simulator for the treasury example. A pa
 | R-03 | PASS | Checked 26 frame widths from 320 through 1920 px. No page overflow, card clipping at the edges or header overlap in the width scan. |
 | R-17 | PASS | Bid sizes, rates, floor and deposits match the treasury example. |
 | R-18 | PASS | No endorsements or user counts. |
-| R-23 | PASS | ExitFloor uses a prototype monogram and geometric A/B/C symbols. No identity claims or portraits. |
+| R-23 | PASS | Outro uses a prototype monogram and geometric A/B/C symbols. No identity claims or portraits. |
 | R-24 | PASS | Overview, simulator, walkthrough and evidence anchors resolve. The two GitHub destinations responded. The testnet explorer displayed the contract and four successful transactions. |
 | R-25 | PASS | Sample contrast checks included 6.87:1 for secondary text on a card, 5.78:1 for white on the brightest action hover and 9.28:1 for the size shortcut. |
 | R-26 | PASS | Exercised quantity, range, reset, maximum, review, four buyer sets, simulation, return, close, section links, mobile menu and four walkthrough controls. |
@@ -44,7 +44,7 @@ The following checks cover the original simulator for the treasury example. A pa
 | --- | --- | --- |
 | R-01 | PASS | The title gradient and maroon action establish the reading order. |
 | R-04 | PASS | Stacked bids, banknote units, protection and issuer symbols distinguish roles. |
-| R-06 | PASS | The geometric display face identifies ExitFloor. Small mono captions mark network and walkthrough details. |
+| R-06 | PASS | The geometric display face identifies Outro. Small mono captions mark network and walkthrough details. |
 | R-07 | PASS | The faint grid ties the opening layout to the measured price diagram and the supplied reference. |
 | R-08 | PASS | The horizontal arrow advances to review. Diagonal arrows denote external records. |
 | R-09 | PASS | The network name is a plain label with no status claim. |

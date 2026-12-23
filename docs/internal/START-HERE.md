@@ -1,4 +1,4 @@
-# Catatan pemilik ExitFloor
+# Catatan pemilik Outro
 
 Catatan ini untuk pemilik proyek, bukan untuk pengguna. Kontrak Soroban sudah diuji di Stellar testnet pada 15 Desember 2026. Nama Outro tidak dipakai lagi.
 
@@ -16,7 +16,7 @@ Buka **Order desk** lalu pilih **Verify demo order** untuk memeriksa hasil penju
 ## 2. Arsip prompt implementasi kontrak awal
 
 ```text
-Implement the ExitFloor smart contract in this repository. Work through M0–M5 in AGENTS.md. Read README.md, BLUEPRINT.md, docs/ACCEPTANCE.md, spec/vectors.json and EVIDENCE.md before editing. Inspect the existing checkout and preserve my changes. Respond to me in Indonesian. Keep code identifiers and public repository documentation in English.
+Implement the Outro smart contract in this repository. Work through M0–M5 in AGENTS.md. Read README.md, BLUEPRINT.md, docs/ACCEPTANCE.md, spec/vectors.json and EVIDENCE.md before editing. Inspect the existing checkout and preserve my changes. Respond to me in Indonesian. Keep code identifiers and public repository documentation in English.
 
 Start with a brief plan, then execute it. Build the actual Rust/Soroban crate and tests. Use the verified Protocol 30 baseline, the official SDK APIs and the smallest understandable module structure. Keep the economic engine in pure Rust. The offline Python checker is an independent reference and must not be used by the contract.
 
@@ -32,7 +32,7 @@ Deliver a local one-command demo and truthful evidence. Do not deploy, publish, 
 Setelah agen implementasi selesai, buka sesi baru di direktori yang sama. Gunakan alat kedua dalam mode baca saja.
 
 ```text
-Review the actual ExitFloor Rust contract against BLUEPRINT.md and docs/ACCEPTANCE.md. Do not modify the working tree's source files or contact a public chain. Run local tests when available. Trace the seller and maker authorization trees, exact token deltas, end-of-life claims, expiration boundary, stale route and single-loss model. Verify Qmax independently on small books and inspect whether the failure test reaches the final quote transfer. Identify any gaps in ledger storage lifetime, accounting or replay protection. Report findings in Indonesian by severity, with locations, specific evidence and the smallest corrective test. Separate confirmed defects from unverified assumptions. State what was not run. If none are found, list residual risks.
+Review the actual Outro Rust contract against BLUEPRINT.md and docs/ACCEPTANCE.md. Do not modify the working tree's source files or contact a public chain. Run local tests when available. Trace the seller and maker authorization trees, exact token deltas, end-of-life claims, expiration boundary, stale route and single-loss model. Verify Qmax independently on small books and inspect whether the failure test reaches the final quote transfer. Identify any gaps in ledger storage lifetime, accounting or replay protection. Report findings in Indonesian by severity, with locations, specific evidence and the smallest corrective test. Separate confirmed defects from unverified assumptions. State what was not run. If none are found, list residual risks.
 ```
 
 ## 4. Prompt testnet setelah kontrak lulus pemeriksaan

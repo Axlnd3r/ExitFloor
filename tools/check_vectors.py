@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline arithmetic reference for ExitFloor.
+"""Offline arithmetic reference for Outro.
 
 Standard library only, Python 3.10+. The contract never calls this file.
 It checks spec/vectors.json with methods that do not reuse the contract's

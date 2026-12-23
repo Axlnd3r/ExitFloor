@@ -177,7 +177,7 @@ export class Liquidation extends Sandbox{
       const {hash,value}=await this.invoke('operator',this.keeper,'open',[id(this.id('operator')),terms],onHash);
       this.nonce=value;
       this.key=struct({nonce:u64(value),seller:id(this.seller)});
-      return {hash,note:'An ExitFloor order. The liquidator has no cash and no approval for tBILL.'};
+      return {hash,note:'An Outro order. The liquidator has no cash and no approval for tBILL.'};
     });
     await this.step('bids','Three approved buyers deposit cash',async onHash=>{
       const paid=await Promise.all(bids.map(({cap,price},i)=>this.invoke(slots[i],this.floor,'fund',
@@ -186,7 +186,7 @@ export class Liquidation extends Sandbox{
     });
     await this.step('arm',`Lock ${maxQuantity} tBILL before the liquidator owns any`,async onHash=>({
       hash:(await this.invoke('operator',this.keeper,'arm',[u64(this.nonce),u32(maxQuantity)],onHash)).hash,
-      note:'A flash loan shows ExitFloor the collateral. The sale now survives losing any one buyer.'}));
+      note:'A flash loan shows Outro the collateral. The sale now survives losing any one buyer.'}));
     const name=revoked.toUpperCase();
     await this.step('revoke',`Issuer withdraws buyer ${name}’s approval`,async onHash=>({
       hash:(await this.classic([Operation.setTrustLineFlags({trustor:this.id(revoked),asset:this.base,

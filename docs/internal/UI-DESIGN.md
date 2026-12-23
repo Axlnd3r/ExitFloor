@@ -1,4 +1,4 @@
-# ExitFloor interface
+# Outro interface
 
 An interactive sale simulator for a treasury team and Stellar hackathon reviewers. The [AuthKit reference](https://styles.refero.design/style/e80231a2-e4d6-406a-a2c9-2e6109679690) sets the midnight glass, centred title, measured grid and fanned composition. ENERGY 2 / RHYTHM 2 / MOTION 2.
 

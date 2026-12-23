@@ -46,11 +46,11 @@ function issuerExit({isBenji,hours}){
     `New York time, ${Math.round(hours.hours)} hours from now. By ACH, the money takes another two to three business days.`],'lost');
 }
 function exitFloor({asset,name,units,isBenji,hours}){
-  if(!asset.gated) return card('Sell through ExitFloor','Not needed',['Anyone can hold this asset, so the open market is simpler.'],'lost');
+  if(!asset.gated) return card('Sell through Outro','Not needed',['Anyone can hold this asset, so the open market is simpler.'],'lost');
   const lines=[`${count(asset.approved)} wallets may receive ${name}. Three of them put their cash in first, and you are paid in the same transaction.`];
   if(isBenji && !hours.open)
     lines.push(`A buyer who wants 10% a year for bridging these hours would ask about ${cash(units*bridgeCost(hours.hours))} USD.`);
-  const node=card('Sell through ExitFloor','At any hour',lines,'kept');
+  const node=card('Sell through Outro','At any hour',lines,'kept');
   node.append('A prototype. ',link('Try it on testnet','#live'));
   node.lastChild.removeAttribute('target');
   return node;

@@ -1,4 +1,4 @@
-# AGENTS.md · ExitFloor
+# AGENTS.md · Outro
 
 Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md` points here.
 
@@ -19,8 +19,8 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 | `contracts/exitfloor/src/math.rs` | Pure pricing engine, no host calls |
 | `contracts/exitfloor/src/types.rs` · `error.rs` · `events.rs` · `storage.rs` | Wire types, stable errors, typed events, storage and TTL |
 | `contracts/exitfloor/src/test/` | Host tests: `flow`, `auth`, `lifecycle`, `vectors` |
-| `contracts/keeper/` · `contracts/flash-seller/` | Liquidation of gated collateral on Blend V2. The keeper takes the flash loan, the flash seller is the seller in ExitFloor |
-| `contracts/links/` | Interfaces of ExitFloor and Blend V2 that the two contracts call |
+| `contracts/keeper/` · `contracts/flash-seller/` | Liquidation of gated collateral on Blend V2. The keeper takes the flash loan, the flash seller is the seller in Outro |
+| `contracts/links/` | Interfaces of Outro and Blend V2 that the two contracts call |
 | `contracts/stage/` | Test only: price feed and backstop figures for a private Blend pool |
 | `contracts/keeper/testdata/` | Blend's published pool Wasm and its licence |
 | `spec/vectors.json` | Golden books (integers, large values as strings) |

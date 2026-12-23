@@ -16,7 +16,7 @@ runView(document.querySelector('#blend'),{
   cards(result){
     const direct=card('The lender, directly','Refused',[
       'It has the cash to repay the debt, but no approval to receive the collateral.'],'lost');
-    const done=card('Through ExitFloor',`${short(result.repaid)} tUSD repaid`,[
+    const done=card('Through Outro',`${short(result.repaid)} tUSD repaid`,[
       `Two buyers paid ${short(result.received)} for ${result.size} tBILL. The liquidator keeps ${short(result.gain)} and put in nothing.`,
       `The borrower gets the other ${short(result.surplus)} tBILL back.`],'kept');
     done.append(link('The transaction',explorer('tx',result.hash)),' · ',link('Blend pool',explorer('contract',result.pool)));
