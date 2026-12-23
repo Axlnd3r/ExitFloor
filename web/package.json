@@ -1,9 +1,9 @@
 {
-  "name": "outro",
+  "name": "exitfloor-web",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test test/*.test.mjs",
     "verify:testnet": "node verify-testnet.mjs",
     "build": "node build.mjs",
     "start": "npm run build && python3 -m http.server 4178 --bind 127.0.0.1 -d dist"

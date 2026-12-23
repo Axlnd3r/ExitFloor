@@ -73,9 +73,9 @@ export function args(method,p={}){
   }
 }
 
-export function makeTx(account,method,p){
-  return new TransactionBuilder(account,{fee:'100',networkPassphrase})
-    .addOperation(contract.call(method,...args(method,p))).setTimeout(120).build();
+export function makeTx(account,method,p,target=contract,fee='100'){
+  return new TransactionBuilder(account,{fee,networkPassphrase})
+    .addOperation(target.call(method,...args(method,p))).setTimeout(120).build();
 }
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export async function simulation(rpc,tx,wait=delay){
@@ -174,7 +174,8 @@ export async function sign(wallet,tx,user){
   return verifyEnvelope(tx,response,user);
 }
 
-export async function submit(rpc,signed,onHash,tries=16){
+// Send once, then poll. The caller decides what a FAILED receipt means.
+export async function broadcast(rpc,signed,onHash=()=>{},tries=16,pause=2000){
   const r=await rpc.sendTransaction(signed);
   requireThat(['PENDING','DUPLICATE'].includes(r.status) && r.hash,
     'The network did not accept the transaction. Refresh before another attempt.');
@@ -182,10 +183,14 @@ export async function submit(rpc,signed,onHash,tries=16){
   requireThat(r.hash===hash,'Network hash did not match the signed transaction.');
   onHash(hash);
   for(let i=0;i<tries;i++){
-    if(i) await new Promise(resolve=>setTimeout(resolve,2000));
+    if(i) await delay(pause);
     const receipt=await rpc.getTransaction(r.hash);
-    if(receipt.status==='SUCCESS') return receipt;
-    requireThat(receipt.status!=='FAILED','Transaction failed on testnet. Inspect the transaction and refresh.');
+    if(['SUCCESS','FAILED'].includes(receipt.status)) return receipt;
   }
   throw new Error('Final status unknown. Check the hash before retrying.');
+}
+export async function submit(rpc,signed,onHash,tries){
+  const receipt=await broadcast(rpc,signed,onHash,tries);
+  requireThat(receipt.status==='SUCCESS','Transaction failed on testnet. Inspect the transaction and refresh.');
+  return receipt;
 }
