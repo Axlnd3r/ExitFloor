@@ -6,6 +6,8 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 
 | Check | Result | Kind |
 | --- | --- | --- |
+| Live sale on the public site, losing buyer A | Completed in 69 seconds: 800 tBILL for 776 tUSD. The plain batch failed on the ledger. [Record](evidence/testnet-live-sale-20261223.md) | Testnet transactions, two of them read back from Horizon |
+| **Verify demo order** and **Read from mainnet** on the public site | Receipt matched the 15 December run. BENJI showed 1,414 of 2,611 trustlines | Testnet and mainnet reads |
 | Live sale, losing buyer A | 800 tBILL for 776 tUSD. 801 refused with `UnsafeSize`, the old route refused with `RouteChanged`, the plain batch recorded as failed with `not_authorized`, refunds 594 and 192, escrow at zero | `scripts/e2e.sh`, local ledger |
 | Live sale, losing buyer B | 800 tBILL for 786 tUSD, refunds 392 and 384, escrow at zero | `scripts/e2e.sh`, local ledger |
 | Live sale with lagging and busy RPC answers | Same result as above | `scripts/e2e.sh`, local ledger |
@@ -13,13 +15,12 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 | Deploying the published Wasm hash for a new pair | Accepted, no restoration needed, resource fee 2.27 XLM | Testnet RPC simulation at ledger 6393261. Nothing was sent |
 | Web unit tests | 17 passed | `npm test` |
 | BENJI approvals | 5 withdrawals in 120 days. [Record](evidence/benji-permissions-20261223.md) | Mainnet read through Horizon |
-| Asset check panel | Shows the recorded BENJI answer correctly | Chrome with the recorded Horizon data |
 | Contract gates on a second machine | `scripts/check.sh` passed: 39 contract tests, model check, formatting, Clippy, same exported interface | Linux x86_64, Rust 1.95.0, Stellar CLI 30.0.1 |
 | Wasm rebuilt from source by GitHub Actions | 27,668 bytes, hash `3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2`, **identical to the contract on testnet** | [CI run of 23 December](https://github.com/Axlnd3r/ExitFloor/actions/runs/51235101881), Rust 1.95.0 and Stellar CLI 30.0.1 |
 | Live sale with exactly that Wasm | 5 end-to-end tests passed | Same CI run, local ledger |
 | Wasm rebuilt without the prebuilt `wasm32v1-none` standard library | Same size, different hash (`080088e6…`). Use the pinned toolchain to reproduce the published hash | Local build |
 
-Not yet done: a complete live sale on the public testnet. The local ledger runs the contract in the validators' host, but it is not the network. When you run one, **Copy transaction list** in the app produces the record.
+The local-ledger rows come from a test tool, not from a network. The public testnet run is the first row.
 
 ## Verification on 21 December
 

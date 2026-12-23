@@ -4,7 +4,7 @@
 
 Tokenized funds on Stellar can only move between wallets that the issuer has approved, so there is rarely an open market to sell into. ExitFloor is a Soroban contract for that sale. Three approved buyers deposit cash, the contract works out how much the seller can safely sell, and everything settles at once. If the issuer withdraws one buyer's approval before settlement, the seller can still sell the whole locked amount to the other two, at the agreed minimum average price.
 
-[Open the app](https://axlnd3r.github.io/ExitFloor/) · [Run it locally](#run-it) · [Testnet record](evidence/testnet-20261215075822.md) · [What was checked](EVIDENCE.md)
+[Open the app](https://axlnd3r.github.io/ExitFloor/) · [Run it locally](#run-it) · [Testnet record](evidence/testnet-live-sale-20261223.md) · [What was checked](EVIDENCE.md)
 
 ![ExitFloor simulator: 800 tBILL is the largest safe sale at a floor of 0.97 tUSD](docs/exitfloor.png)
 
@@ -83,7 +83,9 @@ So the loss is real but rare. At that rate, one of three buyers would lose appro
 | B and C receive 400 each, seller receives 776 tUSD | [`0e1e1596…`](https://stellar.expert/explorer/testnet/tx/0e1e15962a4f0de8310e7f6aef282ccad66b0dc7fbfe3a2aa45ccf64acdfa8ec) |
 | A withdraws 594 tUSD without approval for tBILL | [`f2c8ab65…`](https://stellar.expert/explorer/testnet/tx/f2c8ab65fe3fac8c48238c10b862b17525fe84f992711a13b36f17d30d63ffbc) |
 
-All 30 transactions of that run: [evidence/testnet-20261215075822.md](evidence/testnet-20261215075822.md). The live sale deploys the same Wasm hash again for each visitor.
+These are from the first run on 15 December. [All 30 transactions](evidence/testnet-20261215075822.md).
+
+The live sale deploys the same Wasm hash again for each visitor. In [the run of 23 December](evidence/testnet-live-sale-20261223.md), the plain batch [failed in ledger 6394586](https://stellar.expert/explorer/testnet/tx/70e19af26a1ca2ae7919a27658b6ee54c9f89a9a324819b86f32c015fe799f96) and ExitFloor [settled in the next one](https://stellar.expert/explorer/testnet/tx/63db7a6e8abcfa0d2b30d40b3b502e280741d745fc67c8d030b34a02d78e37d1).
 
 ## Real, simulated and missing
 
