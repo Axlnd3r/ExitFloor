@@ -77,7 +77,7 @@ So the loss is real but rare. At that rate, one of three buyers would lose appro
 | Item | Link |
 | --- | --- |
 | Contract | [`CCGG5AOZOTPHTLOCAJ4YJYXQNGF7KYLQHH5RA6IN3Y7VSQVWXEKAQZVA`](https://stellar.expert/explorer/testnet/contract/CCGG5AOZOTPHTLOCAJ4YJYXQNGF7KYLQHH5RA6IN3Y7VSQVWXEKAQZVA) |
-| Wasm hash | `3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2` |
+| Wasm hash | `3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2`, [rebuilt from this source with the same hash](https://github.com/Axlnd3r/ExitFloor/actions/runs/51235101881) |
 | Seller locks 800 tBILL | [`9479d32f…`](https://stellar.expert/explorer/testnet/tx/9479d32f31512fa22b58b6153b4b3c72640b8354bfc0dad0b4ac39fb27e7a372) |
 | Issuer withdraws A's approval | [`62d0fbc0…`](https://stellar.expert/explorer/testnet/tx/62d0fbc0c5bf99603ce9a25016323abbb1e7a02eb99a4f934a78c69ce5c02d70) |
 | B and C receive 400 each, seller receives 776 tUSD | [`0e1e1596…`](https://stellar.expert/explorer/testnet/tx/0e1e15962a4f0de8310e7f6aef282ccad66b0dc7fbfe3a2aa45ccf64acdfa8ec) |

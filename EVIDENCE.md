@@ -15,7 +15,9 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 | BENJI approvals | 5 withdrawals in 120 days. [Record](evidence/benji-permissions-20261223.md) | Mainnet read through Horizon |
 | Asset check panel | Shows the recorded BENJI answer correctly | Chrome with the recorded Horizon data |
 | Contract gates on a second machine | `scripts/check.sh` passed: 39 contract tests, model check, formatting, Clippy, same exported interface | Linux x86_64, Rust 1.95.0, Stellar CLI 30.0.1 |
-| Wasm rebuilt on that machine | 27,668 bytes, the published size. **The hash differs** (`080088e6…`). That machine had no prebuilt standard library for `wasm32v1-none` and compiled its own, so this neither proves nor disproves reproducibility. CI reports the comparison with the official toolchain | Local build, used for the local-ledger rows above |
+| Wasm rebuilt from source by GitHub Actions | 27,668 bytes, hash `3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2`, **identical to the contract on testnet** | [CI run of 23 December](https://github.com/Axlnd3r/ExitFloor/actions/runs/51235101881), Rust 1.95.0 and Stellar CLI 30.0.1 |
+| Live sale with exactly that Wasm | 5 end-to-end tests passed | Same CI run, local ledger |
+| Wasm rebuilt without the prebuilt `wasm32v1-none` standard library | Same size, different hash (`080088e6…`). Use the pinned toolchain to reproduce the published hash | Local build |
 
 Not yet done: a complete live sale on the public testnet. The local ledger runs the contract in the validators' host, but it is not the network. When you run one, **Copy transaction list** in the app produces the record.
 
@@ -56,6 +58,6 @@ The 16 December offline simulator passed four Node tests, including the 800/801 
 
 - Host tests use contract addresses for participants. G-account trustlines and issuer flags are covered by one testnet run, not by repeated or adversarial network tests.
 - The testnet run did not exercise the failed-payout rollback, expiry or cancellation on chain; those are host tests only.
-- Byte-for-byte Wasm reproducibility is not confirmed. See the rebuild of 23 December above.
+- The Wasm was reproduced byte for byte with the pinned toolchain on GitHub Actions. Other toolchains can give a different hash.
 - Archival and restoration of order entries has not been exercised.
 - `docs/internal/START-HERE.md` originally quoted `27376 allocation checks` from a checker that was not part of this kit. The checker here is a new implementation and reports `40281`.
