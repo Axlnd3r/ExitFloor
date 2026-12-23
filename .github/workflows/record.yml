@@ -1,0 +1,24 @@
+name: Record a liquidation on testnet
+# Runs only when started by hand. Sends real testnet transactions with throwaway accounts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && node record-liquidation.mjs ../liquidation.md
+        working-directory: web
+      - run: cat liquidation.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liquidation-record
+          path: liquidation.md

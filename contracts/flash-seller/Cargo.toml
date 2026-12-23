@@ -1,0 +1,16 @@
+[package]
+name = "exitfloor-flash-seller"
+description = "Receives a Blend flash loan of a gated asset and sells it through ExitFloor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+exitfloor-links = { path = "../links" }

@@ -36,6 +36,7 @@
   <a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>ExitFloor</a>
   <nav id="nav" aria-label="Page">
     <a href="#live">Live sale</a>
+    <a href="#blend">Blend loan</a>
     <a href="#why">Why it exists</a>
     <a href="#how">How it works</a>
     <a href="#testnet">Order desk</a>
@@ -98,7 +99,7 @@
     <p class="note"><svg aria-hidden="true"><path d="M5 7V5a4 4 0 1 1 8 0v2M3 7.5h12v9H3zm6 3.5v2"/></svg>Simulation only · No wallet required</p>
     <noscript>Enable JavaScript to run this local simulation.</noscript>
   </section>
-  <section id="live" class="detail" aria-labelledby="live-title">
+  <section id="live" class="detail run" aria-labelledby="live-title">
     <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
     <h2 id="live-title">Run a whole sale yourself</h2>
     <p class="summary">One click sets up an issuer, a seller and three buyers, then pulls one buyer’s approval in the middle of the deal. No wallet needed.</p>
@@ -110,11 +111,32 @@
             <button type="button" data-revoke="b" aria-pressed="false">Buyer B</button>
           </div>
         </div>
-        <button type="button" id="run-start" class="primary">Start live sale <svg aria-hidden="true"><use href="#next"/></svg></button>
+        <button type="button" class="primary run-start">Start live sale <svg aria-hidden="true"><use href="#next"/></svg></button>
       </div>
-      <p id="run-status" role="status">Takes about 90 seconds. Each step links to its transaction. The test accounts live only in this tab.</p>
-      <ol id="run-steps"></ol>
-      <div id="run-result" hidden></div>
+      <p class="run-status" role="status">Takes about 90 seconds. Each step links to its transaction. The test accounts live only in this tab.</p>
+      <ol class="run-steps"></ol>
+      <div class="run-result" hidden></div>
+    </div>
+  </section>
+  <section id="blend" class="detail run" aria-labelledby="blend-title">
+    <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Blend V2 on Stellar testnet</span></p>
+    <h2 id="blend-title">Liquidate gated collateral</h2>
+    <p class="summary">A liquidator normally needs cash to repay the loan and the issuer’s approval to receive the collateral. With ExitFloor it needs neither.</p>
+    <ol class="flow">
+      <li><strong>Borrow</strong><p>800 tBILL from the pool, as a flash loan.</p></li>
+      <li><strong>Take over</strong><p>760 tUSD of debt and the 822 tBILL behind it.</p></li>
+      <li><strong>Sell</strong><p>800 tBILL through ExitFloor. Buyers B and C pay 776 tUSD.</p></li>
+      <li><strong>Repay</strong><p>The debt and the flash loan. 16 tUSD is left for the liquidator, 22 tBILL for the borrower.</p></li>
+    </ol>
+    <p>All four happen in one transaction, or none of them do.</p>
+    <div class="desk">
+      <div class="toolbar">
+        <p class="hint">Opens a private pool from Blend’s own published contract, makes a loan, lets the price fall and liquidates it after one buyer has lost approval.</p>
+        <button type="button" class="primary run-start">Start liquidation <svg aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+      <p class="run-status" role="status">Takes about 20 minutes. Blend offers the collateral bit by bit over 200 ledgers, and we wait for all of it.</p>
+      <ol class="run-steps"></ol>
+      <div class="run-result" hidden></div>
     </div>
   </section>
   <section id="why" class="detail" aria-labelledby="why-title">
@@ -127,7 +149,7 @@
       <div><dt>5</dt><dd>BENJI wallets lost their approval outright in the 120 days before that. It is rare, but one such buyer stops a plain batch sale completely. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-permissions-20261223.md" target="_blank" rel="noopener">How we counted</a>.</dd></div>
     </dl>
     <div class="reach">
-      <p>ExitFloor is for a seller who holds a gated asset and needs cash from known, approved buyers. A lending pool that has seized tokenized fund shares is the clearest case: it cannot redeem them itself, and nobody is bidding onchain.</p>
+      <p>ExitFloor is for a seller who holds a gated asset and needs cash from known, approved buyers. A lending pool with tokenized fund shares as collateral is the clearest case. When a loan goes bad, the pool cannot redeem the shares itself, nobody is bidding onchain, and most liquidators are not allowed to receive them.</p>
       <p>Buyers put their money in first. The contract then caps the sale at the size that still meets the floor if any one buyer drops out, and delivers everything in a single transaction.</p>
     </div>
     <div class="desk">

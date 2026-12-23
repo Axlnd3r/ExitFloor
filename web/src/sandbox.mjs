@@ -2,27 +2,31 @@
 // The page creates every key, funds the accounts through Friendbot, deploys a fresh
 // instance of the published ExitFloor Wasm and plays all five roles. No key is stored.
 import {Account, Address, Asset, AuthRequiredFlag, AuthRevocableFlag, Contract, Keypair, Networks,
-  Operation, TransactionBuilder, scValToNative} from '@stellar/stellar-sdk/base';
+  Operation, TransactionBuilder, hash, scValToNative, xdr} from '@stellar/stellar-sdk/base';
 import {assembleTransaction} from '@stellar/stellar-sdk/rpc';
 import {broadcast, makeTx, slots} from './stellar.mjs';
 import {bids, floorPrice, holding, money, quote, route} from './quote.mjs';
 
 export const WASM_HASH='3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2';
 export const FRIENDBOT='https://friendbot.stellar.org/';
-const networkPassphrase=Networks.TESTNET;
+export const networkPassphrase=Networks.TESTNET;
 const BUYER_CASH='2000';
-const FEE='10000';
+export const FEE='10000';
 const PATIENCE=20;
 // Codes from contracts/exitfloor/src/error.rs that this walkthrough provokes on purpose.
 const REFUSALS={16:'UnsafeSize',18:'RouteChanged'};
 
 const decimal=atoms=>money(atoms).replaceAll(',','');
 const hex=text=>Uint8Array.from(text.match(/../g),byte=>parseInt(byte,16));
+export const digest=bytes=>[...hash(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 
 export class Sandbox{
-  constructor({rpc,friendbot=FRIENDBOT,wasmHash=WASM_HASH,onStep=()=>{},pause=1500}){
-    Object.assign(this,{rpc,friendbot,wasmHash,onStep,pause});
-    this.keys=Object.fromEntries(['issuer','cash','seller',...slots].map(role=>[role,Keypair.random()]));
+  // `code` is the contract's Wasm. It is sent only if the network has lost it, as testnet
+  // does when it resets.
+  constructor({rpc,friendbot=FRIENDBOT,code,wasmHash=code?digest(code):WASM_HASH,onStep=()=>{},pause=1500,
+    roles=['issuer','cash','seller',...slots]}){
+    Object.assign(this,{rpc,friendbot,code,wasmHash,onStep,pause});
+    this.keys=Object.fromEntries(roles.map(role=>[role,Keypair.random()]));
     this.base=new Asset('tBILL',this.id('issuer'));
     this.quote=new Asset('tUSD',this.id('cash'));
     this.accounts={};
@@ -88,6 +92,7 @@ export class Sandbox{
     if(result.error){
       const code=/Error\(Contract, #(\d+)\)/.exec(result.error)?.[1];
       const error=Error(`The contract refused the call${code?` with code ${code}`:''}.`);
+      error.refused=true;
       error.refusal=REFUSALS[code];
       throw error;
     }
@@ -102,6 +107,13 @@ export class Sandbox{
     const raw=new TransactionBuilder(await this.source(role),{fee:FEE,networkPassphrase})
       .addOperation(operation).setTimeout(120).build();
     return this.soroban(raw,role,onHash);
+  }
+  // Make sure the network has this Wasm. Returns the upload's transaction, or nothing.
+  async install(code,role){
+    const key=xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({hash:hash(code)}));
+    const {entries,latestLedger}=await this.rpc.getLedgerEntries(key);
+    if(entries[0]?.liveUntilLedgerSeq>latestLedger) return;
+    return (await this.deploy(Operation.uploadContractWasm({wasm:code}),role,()=>{})).hash;
   }
   async call(role,method,p,onHash){
     return this.soroban(
@@ -118,13 +130,18 @@ export class Sandbox{
     throw Error(`The contract accepted a call it should refuse: ${method}.`);
   }
 
-  async setUp(){
-    const {issuer,cash}={issuer:this.id('issuer'),cash:this.id('cash')};
+  async fund(){
     await this.step('fund','Create throwaway accounts',async()=>{
-      const reply=await fetch(`${this.friendbot}?addr=${issuer}`,{signal:AbortSignal.timeout(30000)});
+      const reply=await fetch(`${this.friendbot}?addr=${this.id('issuer')}`,{signal:AbortSignal.timeout(30000)});
       if(!reply.ok) throw Error('Friendbot did not fund the account. Wait a minute and try again.');
-      return {note:'Friendbot paid the fees. Six new accounts, keys held only by this tab.'};
+      return {note:`Friendbot paid the fees. ${this.count()} new accounts, keys held only here.`};
     });
+  }
+  count(){return ['Six','Seven','Eight','Nine'][Object.keys(this.keys).length-6]}
+
+  async setUp(){
+    const cash=this.id('cash');
+    await this.fund();
     const holders=['seller',...slots];
     await this.step('assets','Issue a gated asset and approve three buyers',async onHash=>{
       const authorize=role=>Operation.setTrustLineFlags({trustor:this.id(role),asset:this.base,flags:{authorized:true}});
@@ -141,6 +158,7 @@ export class Sandbox{
     await this.step('contract','Deploy a fresh ExitFloor for this pair',async onHash=>{
       await Promise.all([[this.base,'issuer'],[this.quote,'cash']].map(([asset,role])=>
         this.deploy(Operation.createStellarAssetContract({asset}),role,()=>{})));
+      if(this.code) await this.install(this.code,'seller');
       const {hash,value}=await this.deploy(Operation.createCustomContract({
         address:Address.fromString(this.id('seller')),wasmHash:hex(this.wasmHash),
         constructorArgs:[this.base,this.quote].map(asset=>

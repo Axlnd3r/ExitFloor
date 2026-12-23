@@ -99,6 +99,15 @@ fn call(ledger: &mut Ledger, method: &str, params: &Value) -> Result<Value> {
             }
             Ok(reply)
         }
+        // Not part of Stellar RPC. Closes empty ledgers, for contracts that count them.
+        "skipLedgers" => {
+            let count = params["count"]
+                .as_u64()
+                .and_then(|n| u32::try_from(n).ok())
+                .ok_or_else(|| anyhow!("missing count"))?;
+            ledger.sequence += count;
+            Ok(json!({"sequence": ledger.sequence}))
+        }
         "getTransaction" => transaction(ledger, text(params, "hash")?),
         other => bail!("method not supported by the test ledger: {other}"),
     }

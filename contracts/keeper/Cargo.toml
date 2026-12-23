@@ -1,0 +1,21 @@
+[package]
+name = "exitfloor-keeper"
+description = "Liquidates gated collateral on Blend V2 with buyers lined up in ExitFloor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+exitfloor-links = { path = "../links" }
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+exitfloor = { path = "../exitfloor" }
+exitfloor-flash-seller = { path = "../flash-seller" }
+exitfloor-stage = { path = "../stage" }

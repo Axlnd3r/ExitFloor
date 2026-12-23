@@ -6,6 +6,13 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 
 | Check | Result | Kind |
 | --- | --- | --- |
+| Blend liquidation, losing buyer A | A liquidator without cash or approval got 776 tUSD from the buyers, repaid the debt and kept the rest. 22.68 tBILL went back to the borrower. Keeper, flash seller and ExitFloor ended at zero | `scripts/e2e.sh`, local ledger, Blend's published pool Wasm |
+| Blend liquidation, losing buyer B | 786 tUSD from the buyers | Same |
+| Direct liquidation by a lender with cash but no approval | Repaying is accepted, taking the collateral is refused | Same |
+| Refusals of the keeper | Too early in the auction, debt not covered, gain below the minimum, two buyers lost, wrong caller: nothing moves | 10 host tests with Blend's pool Wasm |
+| Size of the liquidation transaction | 11.7 million instructions, 21 entries and 6 KB written | Simulation on the local ledger |
+| Blend's pool Wasm is the one on mainnet | Hash `a41fc53d…4ec1350e` for [the Fixed V2 pool](https://stellar.expert/explorer/public/contract/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD) | Read on Stellar Expert |
+| **Start liquidation** in Chrome, 1280 px, and layout at 390 px | Completed, no console errors | Local ledger |
 | Live sale on the public site, losing buyer A | Completed in 69 seconds: 800 tBILL for 776 tUSD. The plain batch failed on the ledger. [Record](evidence/testnet-live-sale-20261223.md) | Testnet transactions, two of them read back from Horizon |
 | **Verify demo order** and **Read from mainnet** on the public site | Receipt matched the 15 December run. BENJI showed 1,414 of 2,611 trustlines | Testnet and mainnet reads |
 | Live sale, losing buyer A | 800 tBILL for 776 tUSD. 801 refused with `UnsafeSize`, the old route refused with `RouteChanged`, the plain batch recorded as failed with `not_authorized`, refunds 594 and 192, escrow at zero | `scripts/e2e.sh`, local ledger |
@@ -61,4 +68,5 @@ The 16 December offline simulator passed four Node tests, including the 800/801 
 - The testnet run did not exercise the failed-payout rollback, expiry or cancellation on chain; those are host tests only.
 - The Wasm was reproduced byte for byte with the pinned toolchain on GitHub Actions. Other toolchains can give a different hash.
 - Archival and restoration of order entries has not been exercised.
+- The Blend liquidation has not run on a public network yet. The demo pool's price feed and backstop figures are staged.
 - `docs/internal/START-HERE.md` originally quoted `27376 allocation checks` from a checker that was not part of this kit. The checker here is a new implementation and reports `40281`.

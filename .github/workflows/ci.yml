@@ -25,14 +25,19 @@ jobs:
             tools/localnet
       - name: Contract gates
         run: bash scripts/check.sh
-      - name: Compare the Wasm with the published contract
+      - name: Keep the built contracts
+        uses: actions/upload-artifact@v4
+        with:
+          name: contract-wasm
+          path: target/wasm32v1-none/release/exitfloor*.wasm
+      - name: The site ships exactly these contracts
         run: |
-          published=3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2
-          built=$(sha256sum target/wasm32v1-none/release/exitfloor.wasm | cut -d' ' -f1)
-          if [ "$built" = "$published" ]; then verdict="matches"; else verdict="differs from"; fi
-          echo "Built Wasm \`$built\` $verdict the published hash \`$published\`." >> "$GITHUB_STEP_SUMMARY"
+          for file in web/wasm/*.wasm; do
+            cmp "$file" "target/wasm32v1-none/release/$(basename "$file")"
+            echo "\`$(basename "$file")\` \`$(sha256sum "$file" | cut -d' ' -f1)\` rebuilt with the same bytes." >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Web tests and build
         working-directory: web
         run: npm ci && npm test && npm run build
-      - name: Whole sale on a local ledger
+      - name: Sale and liquidation on a local ledger
         run: bash scripts/e2e.sh

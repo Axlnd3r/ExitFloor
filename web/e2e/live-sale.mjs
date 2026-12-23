@@ -7,11 +7,11 @@ import {once} from 'node:events';
 import {Server} from '@stellar/stellar-sdk/rpc';
 import {Sandbox} from '../src/sandbox.mjs';
 
-const {EXITFLOOR_LOCALNET_BIN:binary,EXITFLOOR_WASM:wasm}=process.env;
-if(!binary || !wasm) throw Error('Run scripts/e2e.sh from the repository root.');
+const {EXITFLOOR_LOCALNET_BIN:binary,EXITFLOOR_WASM_DIR:folder}=process.env;
+if(!binary || !folder) throw Error('Run scripts/e2e.sh from the repository root.');
 let ledger, network;
 before(async()=>{
-  ledger=spawn(binary,[wasm,'8017'],{stdio:['ignore','pipe','ignore']});
+  ledger=spawn(binary,[`${folder}/exitfloor.wasm`,'8017'],{stdio:['ignore','pipe','ignore']});
   const [line]=await once(ledger.stdout,'data');
   network=JSON.parse(line);
 });

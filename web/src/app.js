@@ -2,6 +2,7 @@ import './style.css';
 import './responsive.css';
 import './desk.js';
 import './live.js';
+import './loan.js';
 import './check.js';
 import {bids, floorPrice, holding, maxQuantity, money, quote, route} from './quote.mjs';
 import {backdrop, routeDiagram} from './motion.js';

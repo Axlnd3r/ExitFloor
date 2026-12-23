@@ -1,0 +1,16 @@
+[package]
+name = "exitfloor-links"
+description = "Interfaces of the contracts around ExitFloor: ExitFloor itself, Blend V2 and the flash seller"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+

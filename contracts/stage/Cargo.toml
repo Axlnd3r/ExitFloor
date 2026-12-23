@@ -1,0 +1,16 @@
+[package]
+name = "exitfloor-stage"
+description = "Test price feed and backstop figures for a private Blend V2 pool. Never use it with real funds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+

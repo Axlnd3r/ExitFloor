@@ -4,6 +4,8 @@
 
 Tokenized funds on Stellar can only move between wallets that the issuer has approved, so there is rarely an open market to sell into. ExitFloor is a Soroban contract for that sale. Three approved buyers deposit cash, the contract works out how much the seller can safely sell, and everything settles at once. If the issuer withdraws one buyer's approval before settlement, the seller can still sell the whole locked amount to the other two, at the agreed minimum average price.
 
+On top of it, a [keeper for Blend V2](#liquidating-a-loan-on-blend) liquidates loans that are secured by such assets. The liquidator needs no cash and no approval from the issuer.
+
 [Open the app](https://axlnd3r.github.io/ExitFloor/) · [Run it locally](#run-it) · [Testnet record](evidence/testnet-live-sale-20261223.md) · [What was checked](EVIDENCE.md)
 
 ![ExitFloor simulator: 800 tBILL is the largest safe sale at a floor of 0.97 tUSD](docs/exitfloor.png)
@@ -16,15 +18,16 @@ Linux or WSL2 with Node.js 22.12+, npm and Python 3:
 cd web && npm ci && npm start
 ```
 
-Open <http://127.0.0.1:4178>. No wallet, key or account is needed for these three:
+Open <http://127.0.0.1:4178>. No wallet, key or account is needed for these four:
 
 1. **Live sale.** Press **Start live sale**. The page creates six throwaway testnet accounts, issues a gated asset, deploys a fresh copy of the contract and runs the sale. Halfway through, the issuer withdraws a buyer's approval. The same sale as an ordinary batch payment fails on the ledger. ExitFloor still sells 800 units. Each step links to its transaction. It takes about 90 seconds.
-2. **Order desk → Verify demo order.** Reads the sale of 15 December from the deployed contract and compares its receipt.
-3. **Check a real asset.** Reads BENJI, or any other asset, from Stellar mainnet and says whether a buyer can be refused at delivery.
+2. **Blend loan.** Press **Start liquidation**. The page opens a private pool from Blend's own published contract, makes a loan, lets the price fall and liquidates it. It takes about 20 minutes, because Blend raises its offer over 200 ledgers.
+3. **Order desk → Verify demo order.** Reads the sale of 15 December from the deployed contract and compares its receipt.
+4. **Check a real asset.** Reads BENJI, or any other asset, from Stellar mainnet and says whether a buyer can be refused at delivery.
 
 ## Who needs this
 
-The clearest user is a lending pool that has seized tokenized fund shares from a defaulted loan. RedStone's 2026 report describes this case for BENJI, Franklin Templeton's money market fund: the pool has no onchain bids, a buyer's wallet must be approved by the issuer, and redemption happens once a day, offchain, for investors who passed the issuer's checks. The same report finds no onchain market for about 83% of tokenized asset value on Stellar ([source](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/)).
+The clearest user is a lending pool that accepts tokenized fund shares as collateral, when one of its loans goes bad. RedStone's 2026 report describes this case for BENJI, Franklin Templeton's money market fund: the pool has no onchain bids, a buyer's wallet must be approved by the issuer, and redemption happens once a day, offchain, for investors who passed the issuer's checks. The same report finds no onchain market for about 83% of tokenized asset value on Stellar ([source](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/)).
 
 | Way out | Good for | Problem for this seller |
 | --- | --- | --- |
@@ -35,6 +38,35 @@ The clearest user is a lending pool that has seized tokenized fund shares from a
 | **ExitFloor** | A known set of approved buyers | Does not find buyers or discover the price |
 
 Use something simpler if anyone can hold the asset, or if the issuer redeems fast enough for you.
+
+## Liquidating a loan on Blend
+
+On Blend, anyone may repay part of a bad loan and take the collateral behind it. With a gated asset that stops working. A liquidator that the issuer has not approved can pay the debt but cannot take the collateral out.
+
+The keeper replaces both things a liquidator lacks, the cash and the approval. One transaction does this:
+
+| Step | tBILL | tUSD |
+| --- | ---: | ---: |
+| 1. Borrow the size to sell from the pool, as a flash loan | +800 | |
+| 2. Take over the auctioned share of the loan: its debt and its collateral | +822.68 | 760 owed |
+| 3. Sell through ExitFloor to the buyers who are still approved | -800 | +776 |
+| 4. Repay the debt with the buyers' cash | | -760 |
+| 5. Return the flash loan out of the collateral | -800 | |
+| Left for the borrower, or another approved address | **22.68** | |
+| Left for the liquidator | | **16** |
+
+If any step fails, none of them happens.
+
+Before that, the liquidator calls `arm`. ExitFloor locks a size only for a seller that holds the asset, and the keeper holds nothing. So it borrows the collateral for the length of one call, locks 800 units and gives it back. From then on the sale survives losing any one buyer while Blend's auction runs.
+
+- **The issuer** approves three contracts once: the pool, the keeper and its flash seller. The asset contract still refuses every receiver without approval, so this opens no side door.
+- **The liquidator** signs four calls: `open`, `arm`, `liquidate`, and `cancel` if someone else was faster. It can demand a minimum gain.
+- **Blend** needs no change. We test against its published pool contract, Wasm hash `a41fc53d…`, which is the one behind [the Fixed V2 pool on mainnet](https://stellar.expert/explorer/public/contract/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD).
+- **ExitFloor** is unchanged too. The keeper is an ordinary seller to it.
+
+There are two contracts because Soroban does not let a contract be called again while it is still running. The [keeper](contracts/keeper/src/lib.rs) takes the loan, and the [flash seller](contracts/flash-seller/src/lib.rs) receives it and sells.
+
+What it does not solve: buyers still have to be found. The pool must be active, because Blend stops flash loans when it is on ice. All of Blend's collateral is on offer after 200 ledgers, about 17 minutes, and an order lasts at most an hour.
 
 ## How the size is chosen
 
@@ -94,6 +126,8 @@ The live sale deploys the same Wasm hash again for each visitor. In [the run of 
 | Contract, escrow, size limit, approval check, settlement, refunds | Real, on testnet |
 | tBILL and tUSD | Synthetic test assets with real issuer flags |
 | The issuer's withdrawal of approval | A real issuer transaction, made by the demo |
+| Blend pool in the liquidation | Blend's own contract, in a private pool that the demo opens |
+| Price feed and backstop figures of that pool | Staged by [a test contract](contracts/stage/src/lib.rs), so that the price can fall on demand |
 | Exit simulator at the top of the page | Local arithmetic, no network |
 | Mainnet deployment, real buyers, price discovery | Missing |
 | Audit | None. Do not use this with real funds |
@@ -102,10 +136,10 @@ The live sale deploys the same Wasm hash again for each visitor. In [the run of 
 
 | Command | What it proves |
 | --- | --- |
-| `cd web && npm test` | Pricing, input limits, signing checks, mainnet parsing. 17 tests |
+| `cd web && npm test` | Pricing, input limits, signing checks, mainnet parsing, shipped contract code. 19 tests |
 | `bash scripts/demo.sh` | The story above on the contract in the Soroban test host |
-| `bash scripts/check.sh` | Independent price model, formatting, Clippy, 39 contract tests, Wasm build |
-| `bash scripts/e2e.sh` | The browser's live sale against the compiled contract on a local ledger |
+| `bash scripts/check.sh` | Independent price model, formatting, Clippy, 49 contract tests, Wasm build. 10 of the tests liquidate loans in Blend's real pool contract |
+| `bash scripts/e2e.sh` | The browser's live sale and its Blend liquidation against the compiled contracts on a local ledger |
 | `node tools/permission_history.mjs` | Repeats the BENJI count from Horizon |
 
 The Rust commands need [rustup](https://rustup.rs) and [Stellar CLI 30.0.1](https://github.com/stellar/stellar-cli/releases/tag/v30.0.1). `rust-toolchain.toml` pins the compiler.
@@ -132,7 +166,7 @@ The Rust commands need [rustup](https://rustup.rs) and [Stellar CLI 30.0.1](http
 - The seller's own approval, balance and trustlines can still stop a settlement. Nothing moves in that case.
 - A wallet that the issuer approves only for the length of one transaction cannot bid. We saw two such BENJI wallets.
 - The order desk works with Varial (formerly Freighter). Its signing code passed tests with a local signer. Signing with the real extension has not been tested.
-- A testnet reset removes the deployed contract and its history.
+- A testnet reset removes the recorded contracts and their history. The live runs keep working, because the page brings the contract code and uploads it when the network has lost it.
 - Errors from the asset contract share number codes with this contract. Check which contract failed before naming an error.
 
 Apache-2.0 licensed.

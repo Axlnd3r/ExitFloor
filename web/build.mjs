@@ -1,8 +1,11 @@
 import {build} from 'esbuild';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
 
 // EXITFLOOR_LOCALNET points the live sale at tools/localnet for end-to-end tests.
 const localnet = process.env.EXITFLOOR_LOCALNET ?? '';
+// Contract code that the page can install. scripts/e2e.sh points this at a fresh build.
+const wasm = resolve(process.env.EXITFLOOR_WASM_DIR ?? 'wasm');
 const dist = localnet ? 'dist-local' : 'dist';
 const read = path => readFile(path, 'utf8');
 const inputs = ['@fontsource-variable/inter', '@fontsource-variable/space-grotesk',
@@ -15,10 +18,12 @@ const files = {
 };
 const notices = await Promise.all(inputs.map(async name =>
   name + '\n' + await read(`node_modules/${name}/${files[name] ?? 'LICENSE'}`)));
+notices.push('Blend V2 pool contract\n' + await read('../contracts/keeper/testdata/BLEND-LICENSE'));
 const result = await build({
   entryPoints: ['src/app.js'], outdir: dist,
   define: {__LOCALNET__: JSON.stringify(localnet)}, write: false, bundle: true,
-  format: 'iife', target: 'es2022', loader: {'.woff2': 'dataurl'},
+  format: 'iife', target: 'es2022', loader: {'.woff2': 'dataurl', '.wasm': 'binary'},
+  alias: {'contract-wasm': wasm},
   minify: true, legalComments: 'inline', charset: 'utf8',
 });
 const output = ext => result.outputFiles.find(f => f.path.endsWith(ext)).text;

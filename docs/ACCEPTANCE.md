@@ -62,3 +62,20 @@ Every row names the host test that covers it. All tests live in `contracts/exitf
 - Randomized property tests on large books (only exhaustive small books and golden books today).
 - On-chain rollback, expiry and cancellation. The single testnet run covers the main story with G-account trustlines and a real issuer revocation; see [TESTNET.md](TESTNET.md).
 - Client-side decoding of errors: SAC and this contract share the `Error(Contract, #n)` space.
+
+## Liquidations on Blend V2
+
+Tests live in `contracts/keeper/src/test.rs` and run against Blend's published pool Wasm.
+
+| Scenario | Test | Status |
+| --- | --- | --- |
+| An operator without cash or approval clears the auctioned share of a loan after A is lost | `an_operator_without_cash_or_approval_clears_the_loan_after_losing_a_buyer` | Pass |
+| All buyers present: the sale brings 790 tUSD | `with_every_buyer_present_the_operator_earns_more` | Pass |
+| Baseline: an unapproved liquidator with cash can repay, but cannot take the collateral | `without_the_keeper_an_unapproved_liquidator_cannot_take_the_collateral_out` | Pass |
+| No size can be locked once a buyer has lost approval, and nothing is sold without a locked size | `sealing_first_is_what_protects_the_liquidation` | Pass |
+| Too early in the auction: everything is undone and the order stays usable | `an_early_fill_that_cannot_cover_the_debt_changes_nothing` | Pass |
+| The buyers' cash must cover the whole debt | `buyers_cash_must_repay_the_whole_debt` | Pass |
+| The operator's minimum gain is enforced | `a_gain_below_the_operators_minimum_is_refused` | Pass |
+| Two buyers lost: no sale, and every deposit comes back | `losing_two_buyers_stops_the_sale_and_returns_every_deposit` | Pass |
+| Only the operator, the keeper and the pool can drive the contracts | `only_the_operator_and_the_pool_can_drive_the_contracts` | Pass |
+| A flash loan taken by anyone else, or for another asset, is refused | `a_loan_that_the_keeper_did_not_take_is_refused` | Pass |

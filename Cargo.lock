@@ -737,6 +737,39 @@ dependencies = [
 ]
 
 [[package]]
+name = "exitfloor-flash-seller"
+version = "0.1.0"
+dependencies = [
+ "exitfloor-links",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "exitfloor-keeper"
+version = "0.1.0"
+dependencies = [
+ "exitfloor",
+ "exitfloor-flash-seller",
+ "exitfloor-links",
+ "exitfloor-stage",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "exitfloor-links"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "exitfloor-stage"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ff"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

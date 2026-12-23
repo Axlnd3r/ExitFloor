@@ -620,6 +620,11 @@ impl Ledger {
                 self.entries.remove(&key);
             }
         }
+        if let HostFunction::UploadContractWasm(code) = &op.host_function {
+            self.modules
+                .parse_and_cache_module_simple(&Host::default(), PROTOCOL, code.as_slice())
+                .map_err(|e| anyhow!("wasm did not compile: {e:?}"))?;
+        }
         let value = ScVal::from_xdr(encoded, Limits::none())?;
         let hash = Hash(sha256(&bytes(&value)?));
         Ok((result(InvokeHostFunctionResult::Success(hash)), Some(value)))
