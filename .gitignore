@@ -6,3 +6,4 @@
 *.env
 __pycache__/
 /evidence/raw/
+tools/localnet/target/
