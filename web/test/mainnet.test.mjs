@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BENJI, describe, parseAsset, walletStatus} from '../src/mainnet.mjs';
+import {BENJI, bestPath, describe, parseAmount, parseAsset, walletStatus} from '../src/mainnet.mjs';
 import {summarize} from '../../tools/permission_history.mjs';
 
 // The BENJI record Horizon returned on 23 December 2026, cut to the fields in use.
@@ -20,6 +20,14 @@ test('asset and wallet lookups reject malformed input and match on both code and
   assert.equal(walletStatus({balances:[{...line,is_authorized:false}]},BENJI),'not approved');
   assert.equal(walletStatus({balances:[{...line,asset_issuer:'GOTHER'}]},BENJI),'no trustline');
   assert.equal(walletStatus(null,BENJI),'no trustline');
+});
+test('the open market quote is the best path, or nothing',()=>{
+  // Horizon's answers on 23 December 2026 for 1 BENJI and for 1,000 USDY.
+  assert.equal(bestPath({_embedded:{records:[]}}),null);
+  assert.equal(bestPath({_embedded:{records:[{destination_amount:'1100.0'},{destination_amount:'1150.4321535'}]}}),1150.4321535);
+  assert.equal(bestPath(null),null);
+  assert.equal(parseAmount(' 1,000 '),'1000');
+  for(const text of ['','0','-5','1e9','1.12345678','abc']) assert.throws(()=>parseAmount(text));
 });
 test('withdrawals inside the approving transaction are counted apart',()=>{
   const at=h=>new Date(Date.UTC(2026,9,1,h)).toISOString();

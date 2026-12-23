@@ -6,6 +6,11 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 
 | Check | Result | Kind |
 | --- | --- | --- |
+| BENJI redemptions | 102 of 359 requests in 120 days had to wait, median 13.9 h, longest 92.2 h. [Record](evidence/benji-redemptions-20261223.md) | Mainnet read through Horizon |
+| Opening hours in `web/src/hours.mjs` | Explain 348 of the 359 cases to within ten minutes | `npm test`, replay of the recorded cases |
+| Fund rules behind it | Redemptions in business hours only, transfers between approved wallets at any hour, ACH money two to three business days later | [BENJI prospectus of 1 August 2026](https://www.franklintempleton.com/forms-literature/download-preview/9001-P) |
+| Market quotes | No path and no offer for BENJI, 1,150.43 USDC for 1,000 USDY | Mainnet read through Horizon |
+| **Check my exits** in Chrome, 1280 px and 390 px wide | Three exits shown for BENJI and USDY, also for a simulated Friday evening. No console errors | Recorded Horizon answers, not a live read |
 | Blend liquidation, losing buyer A | A liquidator without cash or approval got 776 tUSD from the buyers, repaid the debt and kept the rest. 22.68 tBILL went back to the borrower. Keeper, flash seller and ExitFloor ended at zero | `scripts/e2e.sh`, local ledger, Blend's published pool Wasm |
 | Blend liquidation, losing buyer B | 786 tUSD from the buyers | Same |
 | Direct liquidation by a lender with cash but no approval | Repaying is accepted, taking the collateral is refused | Same |

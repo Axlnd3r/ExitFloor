@@ -1,6 +1,7 @@
 import './style.css';
 import './responsive.css';
 import './desk.js';
+import './week.js';
 import './live.js';
 import './loan.js';
 import './check.js';

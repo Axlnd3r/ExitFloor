@@ -33,10 +33,11 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 | `web/src/liquidation.mjs` · `loan.js` | One-click Blend liquidation. `run.js` is the step list both runs share |
 | `web/wasm/` | Contract code that the page installs. Only builds from CI, which checks them byte for byte |
 | `web/record-liquidation.mjs` | Runs the liquidation on testnet and writes the record. Needs owner approval |
-| `web/src/mainnet.mjs` · `check.js` | Read-only mainnet asset check through Horizon |
+| `web/src/mainnet.mjs` · `check.js` | Exit check: open market, issuer hours and approvals of a real asset, read-only through Horizon |
+| `web/src/hours.mjs` · `week.js` | Opening hours of BENJI redemptions and the chart of all recorded requests |
 | `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
 | `scripts/e2e.sh` | Runs the browser's sale and liquidation against the compiled contracts on `tools/localnet` |
-| `tools/permission_history.mjs` | Counts approval withdrawals of a real asset from Horizon |
+| `tools/permission_history.mjs` · `tools/redemption_wait.mjs` | Count withdrawn approvals and redemption waits from Horizon |
 | `docs/internal/` | Owner notes. Not part of the public documentation |
 
 ## Toolchain

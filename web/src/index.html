@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>ExitFloor · Sell gated Stellar assets at a floor price</title>
-  <meta name="description" content="Sell an issuer-gated Stellar asset to approved buyers in one transaction, at or above your floor price. Run a full testnet sale in the browser.">
+  <meta name="description" content="Get out of an issuer-gated Stellar asset at night or on a weekend. Approved buyers pay at least your floor price, in one transaction. Run a full testnet sale in the browser.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23730c29'/%3E%3Cellipse cx='16' cy='16' rx='9' ry='12' transform='rotate(36 16 16)' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
   <!-- STYLES -->
 </head>
@@ -35,9 +35,9 @@
 <header>
   <a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>ExitFloor</a>
   <nav id="nav" aria-label="Page">
+    <a href="#exit">Exit check</a>
     <a href="#live">Live sale</a>
     <a href="#blend">Blend loan</a>
-    <a href="#why">Why it exists</a>
     <a href="#how">How it works</a>
     <a href="#testnet">Order desk</a>
     <a href="#proof">Record</a>
@@ -55,7 +55,7 @@
     <div class="lead">
       <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Built on Stellar</span></p>
       <h1 id="title">ExitFloor</h1>
-      <p class="subtitle">Sell a gated asset to approved buyers in one transaction,<br> at or above your floor price.</p>
+      <p class="subtitle">Sell a gated asset to approved buyers at your floor price,<br> even when the issuer is closed.</p>
     </div>
     <div class="fan" id="simulator">
       <form class="plate center" id="order" novalidate>
@@ -99,9 +99,44 @@
     <p class="note"><svg aria-hidden="true"><path d="M5 7V5a4 4 0 1 1 8 0v2M3 7.5h12v9H3zm6 3.5v2"/></svg>Simulation only · No wallet required</p>
     <noscript>Enable JavaScript to run this local simulation.</noscript>
   </section>
+  <section id="exit" class="detail" aria-labelledby="exit-title">
+    <p class="eyebrow">The problem</p>
+    <h2 id="exit-title">The way out closes at 5 PM</h2>
+    <p class="summary">BENJI is a tokenized money market fund with over a billion dollars on Stellar. Approved wallets may pass it on at any hour, but the fund redeems it for cash only in business hours.</p>
+    <figure class="week">
+      <div class="keys"><span class="quick">Settled within minutes</span><span class="slow">Had to wait</span><span class="hours">Weekdays before 5 PM</span></div>
+      <div id="week"></div>
+      <figcaption>Every BENJI redemption request on Stellar from 25 August to 23 December 2026, by New York time. Red marks in the shaded hours are bank holidays, and one slow day. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-redemptions-20261223.md" target="_blank" rel="noopener">Data and method</a></figcaption>
+      <details><summary>Show as a table</summary><table id="week-table"><thead><tr><th>Day</th><th>Requests</th><th>Had to wait</th><th>Median wait</th></tr></thead><tbody></tbody></table></details>
+    </figure>
+    <dl class="facts">
+      <div><dt>102 of 359</dt><dd>redemption requests had to wait. The median wait was 13.9 hours and the longest 92 hours.</dd></div>
+      <div><dt>0 bids</dt><dd>for BENJI on the Stellar exchange on 23 December 2026, at any price. Only wallets that the issuer has approved may receive it.</dd></div>
+      <div><dt>83%</dt><dd>of tokenized asset value on Stellar has no onchain market, according to <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone’s 2026 report</a>.</dd></div>
+    </dl>
+    <div class="desk">
+      <h3>How would you get out right now?</h3>
+      <p>Reads Stellar mainnet as you press the button. Nothing is signed or sent.</p>
+      <form id="asset-check">
+        <div class="switcher" role="group" aria-label="Asset">
+          <button type="button" data-asset="BENJI" aria-pressed="true">BENJI</button>
+          <button type="button" data-asset="YLDS" aria-pressed="false">YLDS</button>
+          <button type="button" data-asset="USDY" aria-pressed="false">USDY</button>
+        </div>
+        <div class="row">
+          <label>Amount<input name="amount" required maxlength="20" inputmode="decimal" autocomplete="off" value="1,000"></label>
+          <label>Asset code<input name="code" required maxlength="12" autocomplete="off" spellcheck="false"></label>
+          <label>Issuer<input name="issuer" required maxlength="56" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <label>Buyer wallet to check (optional)<input name="wallet" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" type="submit">Check my exits</button>
+      </form>
+      <div id="asset-answer" aria-live="polite"></div>
+    </div>
+  </section>
   <section id="live" class="detail run" aria-labelledby="live-title">
     <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
-    <h2 id="live-title">Run a whole sale yourself</h2>
+    <h2 id="live-title">Sell without waiting</h2>
     <p class="summary">One click sets up an issuer, a seller and three buyers, then pulls one buyer’s approval in the middle of the deal. No wallet needed.</p>
     <div class="desk">
       <div class="toolbar">
@@ -121,7 +156,7 @@
   <section id="blend" class="detail run" aria-labelledby="blend-title">
     <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Blend V2 on Stellar testnet</span></p>
     <h2 id="blend-title">Liquidate gated collateral</h2>
-    <p class="summary">A liquidator normally needs cash to repay the loan and the issuer’s approval to receive the collateral. With ExitFloor it needs neither.</p>
+    <p class="summary">A lender has the same problem when a loan goes bad. Its liquidators need cash for the debt and the issuer’s approval for the collateral. With ExitFloor they need neither.</p>
     <ol class="flow">
       <li><strong>Borrow</strong><p>800 tBILL from the pool, as a flash loan.</p></li>
       <li><strong>Take over</strong><p>760 tUSD of debt and the 822 tBILL behind it.</p></li>
@@ -137,33 +172,6 @@
       <p class="run-status" role="status">Takes about 20 minutes. Blend offers the collateral bit by bit over 200 ledgers, and we wait for all of it.</p>
       <ol class="run-steps"></ol>
       <div class="run-result" hidden></div>
-    </div>
-  </section>
-  <section id="why" class="detail" aria-labelledby="why-title">
-    <p class="eyebrow">Why it exists</p>
-    <h2 id="why-title">Easy to issue, hard to sell</h2>
-    <p class="summary">Regulated tokens on Stellar only move between wallets that the issuer has approved, so there is rarely an open market to sell into.</p>
-    <dl class="facts">
-      <div><dt>83%</dt><dd>of tokenized asset value on Stellar has no onchain market, according to <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone’s 2026 report</a>.</dd></div>
-      <div><dt>1,197</dt><dd>of 2,611 BENJI trustlines could not receive the token on 23 December 2026. <a href="https://horizon.stellar.org/assets?asset_code=BENJI&amp;asset_issuer=GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5" target="_blank" rel="noopener">See the live count</a>.</dd></div>
-      <div><dt>5</dt><dd>BENJI wallets lost their approval outright in the 120 days before that. It is rare, but one such buyer stops a plain batch sale completely. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-permissions-20261223.md" target="_blank" rel="noopener">How we counted</a>.</dd></div>
-    </dl>
-    <div class="reach">
-      <p>ExitFloor is for a seller who holds a gated asset and needs cash from known, approved buyers. A lending pool with tokenized fund shares as collateral is the clearest case. When a loan goes bad, the pool cannot redeem the shares itself, nobody is bidding onchain, and most liquidators are not allowed to receive them.</p>
-      <p>Buyers put their money in first. The contract then caps the sale at the size that still meets the floor if any one buyer drops out, and delivers everything in a single transaction.</p>
-    </div>
-    <div class="desk">
-      <h3>Check a real asset</h3>
-      <p>Reads Stellar mainnet through Horizon. Nothing is signed or sent.</p>
-      <form id="asset-check">
-        <div class="row">
-          <label>Asset code<input name="code" required maxlength="12" autocomplete="off" spellcheck="false"></label>
-          <label>Issuer<input name="issuer" required maxlength="56" autocomplete="off" spellcheck="false"></label>
-        </div>
-        <label>Buyer wallet to check (optional)<input name="wallet" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
-        <button class="primary" type="submit">Read from mainnet</button>
-      </form>
-      <div id="asset-answer" aria-live="polite"></div>
     </div>
   </section>
   <section id="how" class="detail" aria-labelledby="how-title">

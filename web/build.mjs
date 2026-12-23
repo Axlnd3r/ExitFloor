@@ -22,7 +22,7 @@ notices.push('Blend V2 pool contract\n' + await read('../contracts/keeper/testda
 const result = await build({
   entryPoints: ['src/app.js'], outdir: dist,
   define: {__LOCALNET__: JSON.stringify(localnet)}, write: false, bundle: true,
-  format: 'iife', target: 'es2022', loader: {'.woff2': 'dataurl', '.wasm': 'binary'},
+  format: 'iife', target: 'es2022', loader: {'.woff2': 'dataurl', '.wasm': 'binary', '.csv': 'text'},
   alias: {'contract-wasm': wasm},
   minify: true, legalComments: 'inline', charset: 'utf8',
 });
