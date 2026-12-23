@@ -62,7 +62,7 @@ nav a[aria-current]:after{content:'';position:absolute;bottom:4px;left:calc(50% 
 .eyebrow::after{transform:rotate(180deg)}
 h1,.detail h2{font-family:Space,sans-serif;font-weight:500;letter-spacing:-.055em;
   background:linear-gradient(180deg,#fff 18%,#ffeef2 48%,#e6aabb 91%);color:transparent;background-clip:text}
-h1{font-size:clamp(120px,12.2vw,176px);line-height:1.05;letter-spacing:-.077em;padding-right:.08em;margin:6px auto 10px;filter:drop-shadow(0 3px 25px #ff899426)}
+h1{font-size:clamp(96px,11vw,156px);line-height:1.05;letter-spacing:-.077em;padding-right:.08em;margin:6px auto 10px;filter:drop-shadow(0 3px 25px #ff899426)}
 .subtitle{font-size:clamp(18px,1.5vw,21px);line-height:1.45;color:#e7dbe2;letter-spacing:-.025em;text-wrap:balance}
 .fan{
   --main:clamp(360px,31.5vw,412px);--wing:clamp(286px,25.5vw,340px);

@@ -1,6 +1,8 @@
 import './style.css';
 import './responsive.css';
 import './desk.js';
+import './live.js';
+import './check.js';
 import {bids, floorPrice, holding, maxQuantity, money, quote, route} from './quote.mjs';
 import {backdrop, routeDiagram} from './motion.js';
 
@@ -139,9 +141,8 @@ document.addEventListener('keydown',e=>{
 });
 nav.addEventListener('click',()=>toggle(false));
 function markCurrent(){
-  const active=['#testnet','#how','#proof'].includes(location.hash) ? location.hash : '#overview';
   for(const a of $$('nav a')) {
-    if(a.hash===active) a.setAttribute('aria-current','location');
+    if(a.hash===location.hash) a.setAttribute('aria-current','location');
     else a.removeAttribute('aria-current');
   }
 }

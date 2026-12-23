@@ -127,7 +127,7 @@ async function load(id){
   catch(e){
     if(mode==='demo'){
       try{return await historical()}catch{
-        status('Live and historical checks unavailable. See Testnet proof for the saved transaction links.',true);
+        status('Live and historical checks unavailable. See the testnet record for the saved transaction links.',true);
         return;
       }
     }
@@ -139,7 +139,7 @@ async function load(id){
       receipt.out_atoms!==7760000000n || receipt.fills.a!==0 || receipt.fills.b!==400 || receipt.fills.c!==400 ||
       snapshot.order.seal[1]?.qty!==800 || snapshot.order.terms.floor_atoms!==9700000n ||
       !slots.every(s=>snapshot.order.terms.buyers[s]===DEMO.buyers[s]))
-      throw Error('The current testnet order differs from the saved evidence. Review Testnet proof.');
+      throw Error('The current testnet order differs from the saved evidence. Review the testnet record.');
   }
   current=snapshot;
   render(snapshot);

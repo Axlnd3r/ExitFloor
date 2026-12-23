@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Outro · Price floors for Stellar assets</title>
-  <meta name="description" content="Test a minimum average price against three funded bids and see how a sale changes if one buyer loses permission.">
+  <title>ExitFloor · Sell gated Stellar assets at a floor price</title>
+  <meta name="description" content="Sell an issuer-gated Stellar asset to approved buyers in one transaction, at or above your floor price. Run a full testnet sale in the browser.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23730c29'/%3E%3Cellipse cx='16' cy='16' rx='9' ry='12' transform='rotate(36 16 16)' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
   <!-- STYLES -->
 </head>
@@ -33,15 +33,17 @@
 </svg>
 <a class="skip" href="#simulator">Skip to simulator</a>
 <header>
-  <a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>Outro</a>
+  <a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>ExitFloor</a>
   <nav id="nav" aria-label="Page">
-    <a href="#overview" aria-current="location">Overview</a>
+    <a href="#live">Live sale</a>
+    <a href="#why">Why it exists</a>
     <a href="#how">How it works</a>
-    <a href="#proof">Testnet proof</a>
+    <a href="#testnet">Order desk</a>
+    <a href="#proof">Record</a>
   </nav>
   <div class="actions">
     <a href="https://github.com/Axlnd3r/ExitFloor" target="_blank" rel="noopener" class="icon github" aria-label="Source code on GitHub"><svg aria-hidden="true"><use href="#git"/></svg></a>
-    <a class="pill" id="launch" href="#testnet">Testnet app <svg aria-hidden="true"><use href="#next"/></svg></a>
+    <a class="pill" id="launch" href="#live">Run a sale <svg aria-hidden="true"><use href="#next"/></svg></a>
     <button id="menu" class="pill" aria-expanded="false" aria-controls="nav">Menu<svg aria-hidden="true"><path d="M2 6h14M2 12h14"/></svg></button>
   </div>
 </header>
@@ -51,8 +53,8 @@
     <canvas id="ribbons" width="1400" height="800" aria-hidden="true"></canvas>
     <div class="lead">
       <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Built on Stellar</span></p>
-      <h1 id="title">Outro</h1>
-      <p class="subtitle">See how much you can sell at your price floor,<br> even if one buyer loses access.</p>
+      <h1 id="title">ExitFloor</h1>
+      <p class="subtitle">Sell a gated asset to approved buyers in one transaction,<br> at or above your floor price.</p>
     </div>
     <div class="fan" id="simulator">
       <form class="plate center" id="order" novalidate>
@@ -96,10 +98,73 @@
     <p class="note"><svg aria-hidden="true"><path d="M5 7V5a4 4 0 1 1 8 0v2M3 7.5h12v9H3zm6 3.5v2"/></svg>Simulation only · No wallet required</p>
     <noscript>Enable JavaScript to run this local simulation.</noscript>
   </section>
+  <section id="live" class="detail" aria-labelledby="live-title">
+    <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
+    <h2 id="live-title">Run a whole sale yourself</h2>
+    <p class="summary">One click sets up an issuer, a seller and three buyers, then pulls one buyer’s approval in the middle of the deal. No wallet needed.</p>
+    <div class="desk">
+      <div class="toolbar">
+        <div class="picker"><span id="revoke-label">Who loses approval?</span>
+          <div class="switcher" role="group" aria-labelledby="revoke-label">
+            <button type="button" data-revoke="a" aria-pressed="true">Buyer A</button>
+            <button type="button" data-revoke="b" aria-pressed="false">Buyer B</button>
+          </div>
+        </div>
+        <button type="button" id="run-start" class="primary">Start live sale <svg aria-hidden="true"><use href="#next"/></svg></button>
+      </div>
+      <p id="run-status" role="status">Takes about 90 seconds. Each step links to its transaction. The test accounts live only in this tab.</p>
+      <ol id="run-steps"></ol>
+      <div id="run-result" hidden></div>
+    </div>
+  </section>
+  <section id="why" class="detail" aria-labelledby="why-title">
+    <p class="eyebrow">Why it exists</p>
+    <h2 id="why-title">Easy to issue, hard to sell</h2>
+    <p class="summary">Regulated tokens on Stellar only move between wallets that the issuer has approved, so there is rarely an open market to sell into.</p>
+    <dl class="facts">
+      <div><dt>83%</dt><dd>of tokenized asset value on Stellar has no onchain market, according to <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone’s 2026 report</a>.</dd></div>
+      <div><dt>1,197</dt><dd>of 2,611 BENJI trustlines could not receive the token on 23 December 2026. <a href="https://horizon.stellar.org/assets?asset_code=BENJI&amp;asset_issuer=GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5" target="_blank" rel="noopener">See the live count</a>.</dd></div>
+      <div><dt>5</dt><dd>BENJI wallets lost their approval outright in the 120 days before that. It is rare, but one such buyer stops a plain batch sale completely. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-permissions-20261223.md" target="_blank" rel="noopener">How we counted</a>.</dd></div>
+    </dl>
+    <div class="reach">
+      <p>ExitFloor is for a seller who holds a gated asset and needs cash from known, approved buyers. A lending pool that has seized tokenized fund shares is the clearest case: it cannot redeem them itself, and nobody is bidding onchain.</p>
+      <p>Buyers put their money in first. The contract then caps the sale at the size that still meets the floor if any one buyer drops out, and delivers everything in a single transaction.</p>
+    </div>
+    <div class="desk">
+      <h3>Check a real asset</h3>
+      <p>Reads Stellar mainnet through Horizon. Nothing is signed or sent.</p>
+      <form id="asset-check">
+        <div class="row">
+          <label>Asset code<input name="code" required maxlength="12" autocomplete="off" spellcheck="false"></label>
+          <label>Issuer<input name="issuer" required maxlength="56" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <label>Buyer wallet to check (optional)<input name="wallet" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
+        <button class="primary" type="submit">Read from mainnet</button>
+      </form>
+      <div id="asset-answer" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="how" class="detail" aria-labelledby="how-title">
+    <p class="eyebrow">How it works</p>
+    <h2 id="how-title">What happens if a buyer loses access?</h2>
+    <p class="summary">The recorded 800 tBILL sale, step by step.</p>
+    <div id="story">
+      <div class="steps" role="group" aria-label="Testnet walkthrough">
+        <button type="button" aria-pressed="true"><span>01</span>Size the sale</button>
+        <button type="button" aria-pressed="false"><span>02</span>Revoke A</button>
+        <button type="button" aria-pressed="false"><span>03</span>Settle with B and C</button>
+        <button type="button" aria-pressed="false"><span>04</span>Return unused funds</button>
+      </div>
+      <div class="stage">
+        <canvas height="235" width="620" id="flow" aria-hidden="true"></canvas>
+        <p id="story-text" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
   <section id="testnet" class="detail" aria-labelledby="desk-title">
     <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
     <h2 id="desk-title">Order desk</h2>
-    <p class="summary">Read the demo order without a wallet or manage your own order with test assets.</p>
+    <p class="summary">Read the recorded order without a wallet, or manage your own with a testnet wallet.</p>
     <div class="desk">
       <div class="toolbar">
         <div class="switcher" role="group" aria-label="Order mode">
@@ -135,32 +200,15 @@
       <details>
         <summary>Wallet and test asset requirements</summary>
         <p>Use Varial (formerly Freighter) on Stellar Testnet with a funded G account. Use HTTPS or localhost for the wallet. Only the person holding the active account signs. Never enter a secret key here.</p>
-        <p>The seller needs synthetic tBILL. All four accounts need tUSD and tBILL trustlines, with issuer approval for tBILL. Buyers deposit tUSD before the seller chooses the final quantity. This app cannot issue assets or grant approvals.</p>
+        <p>The seller needs synthetic tBILL. All four accounts need tUSD and tBILL trustlines, with issuer approval for tBILL. Buyers deposit tUSD before the seller chooses the final quantity. The order desk cannot issue assets or grant approvals. The live sale does both with its own test accounts.</p>
         <p>Share the seller address and order number with the other participants. After each signature, refresh the order in the other wallets. A failed transaction may still incur a testnet fee.</p>
         <p><a id="contract" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/CCGG5AOZOTPHTLOCAJ4YJYXQNGF7KYLQHH5RA6IN3Y7VSQVWXEKAQZVA">View contract</a> · <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/testnet-20261215075822.md#identifiers" target="_blank" rel="noopener">Check issuers and assets</a></p>
       </details>
     </div>
   </section>
-  <section id="how" class="detail" aria-labelledby="how-title">
-    <p class="eyebrow">How it works</p>
-    <h2 id="how-title">What happens if a buyer loses access?</h2>
-    <p class="summary">Follow the 800 tBILL example from the Stellar testnet run.</p>
-    <div id="story">
-      <div class="steps" role="group" aria-label="Testnet walkthrough">
-        <button type="button" aria-pressed="true"><span>01</span>Size the sale</button>
-        <button type="button" aria-pressed="false"><span>02</span>Revoke A</button>
-        <button type="button" aria-pressed="false"><span>03</span>Settle with B and C</button>
-        <button type="button" aria-pressed="false"><span>04</span>Return unused funds</button>
-      </div>
-      <div class="stage">
-        <canvas height="235" width="620" id="flow" aria-hidden="true"></canvas>
-        <p id="story-text" aria-live="polite"></p>
-      </div>
-    </div>
-  </section>
   <section id="proof" class="detail" aria-labelledby="proof-title">
-    <p class="eyebrow">Testnet proof</p>
-    <h2 id="proof-title">Check the transactions</h2>
+    <p class="eyebrow">Testnet record</p>
+    <h2 id="proof-title">Check the first run</h2>
     <p class="summary">Synthetic assets · Stellar testnet · 15 December 2026</p>
     <div id="proof-links">
       <a href="https://stellar.expert/explorer/testnet/tx/9479d32f31512fa22b58b6153b4b3c72640b8354bfc0dad0b4ac39fb27e7a372">Seller locks in 800 tBILL <code>9479d32f…</code><svg aria-hidden="true"><use href="#out"/></svg></a>
@@ -171,7 +219,7 @@
     <a class="pill" href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/testnet-20261215075822.md">Full testnet record<svg aria-hidden="true"><use href="#out"/></svg></a>
   </section>
 </main>
-<footer><a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>Outro</a><span>Stellar testnet · Unaudited prototype</span></footer>
+<footer><a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>ExitFloor</a><span>Stellar testnet · Unaudited prototype</span></footer>
 <dialog aria-labelledby="dialog-title">
   <div class="panel-head"><h2 id="dialog-title">Exit simulation</h2>
     <button id="close-btn" class="icon" aria-label="Close simulation" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
