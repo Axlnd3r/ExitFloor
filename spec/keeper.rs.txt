@@ -1,0 +1,99 @@
+#[soroban_sdk::contractargs(name = "Args")]
+#[soroban_sdk::contractclient(name = "Client")]
+pub trait Contract {
+    fn arm(env: soroban_sdk::Env, nonce: u64, qty: u32) -> Result<(), Error>;
+    fn run(env: soroban_sdk::Env, nonce: u64) -> Option<Run>;
+    fn open(env: soroban_sdk::Env, operator: soroban_sdk::Address, terms: Terms) -> u64;
+    fn links(env: soroban_sdk::Env) -> Links;
+    fn cancel(env: soroban_sdk::Env, nonce: u64) -> Result<(), Error>;
+    fn collect(
+        env: soroban_sdk::Env,
+        borrower: soroban_sdk::Address,
+    ) -> Result<i128, Error>;
+    fn liquidate(
+        env: soroban_sdk::Env,
+        caller: soroban_sdk::Address,
+        nonce: u64,
+        borrower: soroban_sdk::Address,
+        percent: u32,
+        qty: u32,
+        min_gain: i128,
+        desk: bool,
+    ) -> Result<Outcome, Error>;
+    fn __constructor(
+        env: soroban_sdk::Env,
+        seller: soroban_sdk::Address,
+        pool: soroban_sdk::Address,
+        exit_floor: soroban_sdk::Address,
+        base: soroban_sdk::Address,
+        quote: soroban_sdk::Address,
+    );
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Run {
+    pub left: u32,
+    pub operator: soroban_sdk::Address,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Links {
+    pub base: soroban_sdk::Address,
+    pub exit_floor: soroban_sdk::Address,
+    pub pool: soroban_sdk::Address,
+    pub quote: soroban_sdk::Address,
+    pub seller: soroban_sdk::Address,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Outcome {
+    pub desk: bool,
+    pub gain: i128,
+    pub received: i128,
+    pub repaid: i128,
+    pub standby: i128,
+    pub surplus: i128,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Terms {
+    pub buyers: Buyers,
+    pub expires_at: u64,
+    pub floor_atoms: i128,
+    pub requested: u32,
+}
+#[soroban_sdk::contracttype]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Buyers {
+    pub a: soroban_sdk::Address,
+    pub b: soroban_sdk::Address,
+    pub c: soroban_sdk::Address,
+}
+#[soroban_sdk::contracterror]
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub enum Error {
+    NoOrder = 1,
+    NotArmed = 2,
+    PositionLeft = 3,
+    LowGain = 4,
+    Arithmetic = 5,
+    NothingKept = 6,
+    Locked = 7,
+}
+#[soroban_sdk::contractevent(topics = ["liquidated"], data_format = "map")]
+#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct Liquidated {
+    #[topic]
+    pub borrower: soroban_sdk::Address,
+    #[topic]
+    pub caller: soroban_sdk::Address,
+    pub nonce: u64,
+    pub qty: u32,
+    pub received: i128,
+    pub repaid: i128,
+    pub gain: i128,
+    pub surplus: i128,
+    pub desk: bool,
+    pub standby: i128,
+}
+

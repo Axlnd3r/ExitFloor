@@ -43,7 +43,8 @@ jobs:
           node record.mjs liquidate ../record/outro-order-testnet.json ../record/outro-liquidation-testnet
       - name: What the pool's operator sees now
         run: node check-order.mjs $(node -p "const {order}=require('../record/outro-order-testnet.json'); order.keeper+' '+order.nonce")
-      - run: cat ../record/*.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Show the record
+        run: cat ../record/*.md >> "$GITHUB_STEP_SUMMARY" && tail -n +1 ../record/*.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

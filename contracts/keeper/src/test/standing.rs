@@ -64,6 +64,18 @@ fn a_pool_can_cap_its_collateral_at_the_proven_size() {
     m.assert_nothing_left_behind();
 }
 
+/// Why the order has to follow the cap and not the other way round.
+#[test]
+fn blend_delays_a_change_of_the_cap_by_a_week() {
+    let m = Market::empty(Exit::Buyers, 800);
+    m.pool
+        .queue_set_reserve(&m.base.id, &reserve(9_000_000, 900));
+    m.wait(7 * 17_280 - 1);
+    assert!(m.pool.try_set_reserve(&m.base.id).is_err());
+    m.wait(1);
+    assert!(m.pool.try_set_reserve(&m.base.id).is_ok());
+}
+
 #[test]
 fn one_order_clears_several_loans_until_its_size_is_used() {
     let m = Market::new();

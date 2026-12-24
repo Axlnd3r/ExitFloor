@@ -150,12 +150,12 @@ step "C funds 600 @ 0.96" tx inv buyer-c fund --key "$KEY" --slot 2 --cap 600 --
 step "quote" sim inv seller quote --key "$KEY"
 step "seal(801)" expect:16 inv seller seal --key "$KEY" --qty 801
 step "seal(800)" tx inv seller seal --key "$KEY" --qty 800
-step "preview while A is authorized" sim inv seller preview --key "$KEY"
+step "preview while A is authorized" sim inv seller preview --key "$KEY" --qty 800 --mask 7
 step "tBILL issuer revokes A" tx stellar tx new set-trustline-flags --source-account "$P-bill-issuer" \
   --network "$NET" --trustor "$A" --asset "$TBILL" --clear-authorize
-step "settle with stale mask 7" expect:18 inv seller settle --key "$KEY" --expected_mask 7 --min_out_atoms 7900000000
-step "preview after revocation" sim inv seller preview --key "$KEY"
-step "settle mask 6, minimum 776 tUSD" tx inv seller settle --key "$KEY" --expected_mask 6 --min_out_atoms 7760000000
+step "settle with stale mask 7" expect:18 inv seller settle --key "$KEY" --qty 800 --expected_mask 7 --min_out_atoms 7900000000
+step "preview after revocation" sim inv seller preview --key "$KEY" --qty 800 --mask 7
+step "settle mask 6, minimum 776 tUSD" tx inv seller settle --key "$KEY" --qty 800 --expected_mask 6 --min_out_atoms 7760000000
 step "claim A (still revoked for tBILL)" tx inv deployer claim --key "$KEY" --slot 0
 step "claim C" tx inv deployer claim --key "$KEY" --slot 2
 step "claim B" expect:20 inv deployer claim --key "$KEY" --slot 1

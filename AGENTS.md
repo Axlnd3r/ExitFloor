@@ -18,22 +18,25 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 | `contracts/exitfloor/src/lib.rs` | Contract entry points and shared guards |
 | `contracts/exitfloor/src/math.rs` | Pure pricing engine, no host calls |
 | `contracts/exitfloor/src/types.rs` · `error.rs` · `events.rs` · `storage.rs` | Wire types, stable errors, typed events, storage and TTL |
-| `contracts/exitfloor/src/test/` | Host tests: `flow`, `auth`, `lifecycle`, `vectors` |
+| `contracts/exitfloor/src/test/` | Host tests: `flow`, `auth`, `lifecycle`, `standing`, `vectors` |
 | `contracts/keeper/` · `contracts/flash-seller/` | Liquidation of gated collateral on Blend V2. The keeper takes the flash loan, the flash seller is the seller in Outro |
-| `contracts/links/` | Interfaces of Outro and Blend V2 that the two contracts call |
-| `contracts/stage/` | Test only: price feed and backstop figures for a private Blend pool |
+| `contracts/keeper/src/test.rs` · `test/` | Host tests in Blend's own pool Wasm: the liquidation itself, `standing` orders, the redemption `desk` |
+| `contracts/links/` | Interfaces of Outro, Blend V2 and a redemption desk that the two contracts call |
+| `contracts/stage/` | Test only: price feed and backstop figures for a private Blend pool, a stand-in desk, test cash |
 | `contracts/keeper/testdata/` | Blend's published pool Wasm and its licence |
 | `spec/vectors.json` | Golden books (integers, large values as strings) |
-| `spec/interface.rs.txt` | Interface exported from the compiled Wasm |
+| `spec/interface.rs.txt` · `spec/keeper.rs.txt` | Interfaces exported from the compiled Wasm |
 | `tools/check_vectors.py` | Independent offline model check, stdlib only |
 | `scripts/check.sh` · `scripts/demo.sh` | All gates · one-command local demo |
 | `scripts/testnet-demo.sh` · `tools/verify_testnet_evidence.py` | Testnet run with evidence · Horizon check of recorded hashes |
 | `evidence/` | Testnet run records and market evidence; raw CLI logs stay in git-ignored `evidence/raw/` |
-| `web/src/liquidation.mjs` · `sandbox.mjs` | The liquidation run, step by step, with keys generated in the browser. `sandbox.mjs` holds the network handling |
+| `web/src/liquidation.mjs` · `sandbox.mjs` | `Guard` locks an order and lends, `Liquidation` comes later with new accounts and public facts only. `sandbox.mjs` holds the network handling |
 | `web/src/run.js` · `record.mjs` | The step list, which replays the recorded run or shows a live one. What a record says, for the page and the report |
-| `web/wasm/` | Contract code that the page installs. Only builds from CI, which checks them byte for byte |
-| `web/record-liquidation.mjs` | Runs the liquidation on testnet and writes the record. Needs owner approval. Workflow: `record.yml` |
-| `evidence/liquidation-testnet.json` · `.md` | The recorded run. The page replays the JSON, and a test compares both files and the README |
+| `web/wasm/` | Contract code that the page installs. Only builds from CI, which checks them byte for byte. If they differ, CI prints the right ones in base64 |
+| `web/record.mjs` | Locks an order on testnet, or liquidates with a recorded one. Needs owner approval. Workflow: `record.yml` |
+| `web/check-order.mjs` · `web/src/check.mjs` | Compares a pool with its order on the ledger. Reads only |
+| `evidence/liquidation-testnet.json` · `.md` | The recorded run of 23 December, with version 1 of the contracts. The page replays the JSON, and a test compares both files and the README |
+| `evidence/outro-order-testnet.json` · `.md` | The order that was locked on 24 December with the contracts of this repository. `record.yml` liquidates with it |
 | `web/src/hours.mjs` · `week.js` | Opening hours of BENJI redemptions and the chart of all recorded requests |
 | `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
 | `scripts/e2e.sh` | Runs the browser's liquidation against the compiled contracts on `tools/localnet` |
@@ -62,6 +65,8 @@ stellar contract build --locked
 
 The web app has its own gates: `npm test` in `web/` and `bash scripts/e2e.sh`.
 
+The contracts in `web/wasm/` belong to a locked order on testnet. Any change of contract code, also of a doc comment on an exported item, changes their hashes and separates the repository from that order.
+
 Report the real output of each gate. Record new results in `EVIDENCE.md`.
 
 ## Milestones
@@ -77,6 +82,7 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 | M6 | Testnet run per [docs/TESTNET.md](docs/TESTNET.md) | Done once: `evidence/testnet-20261215075822.md`. New runs need owner approval |
 | M7 | Keeper and flash seller for Blend V2 liquidations | Done. Testnet record: `evidence/liquidation-testnet.md`. New runs need owner approval |
 | M8 | One feature on the site and in the README: the liquidation. Everything else was removed on 24 December | Done |
+| M9 | Standing orders: locked up to five days ahead, usable by anyone, in parts, final. Desk first, pool cap, check for operators | Done. Order locked on testnet on 24 December, liquidation on 28 December |
 
 ## SDK 30 facts that shaped the code
 
@@ -85,7 +91,10 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 - A contract cannot be entered twice in one call. Blend calls the receiver of a flash loan while the borrower is still on the stack, so the receiver must be a second contract.
 - Blend's pool turns errors of the asset contract into a plain VM trap. To show that an approval is the cause, compare with the same call without the transfer.
 - A transaction may only write as many bytes as its own simulation did. Buyers who deposit into the same order at the same time make each other fail, so clients deposit one after the other.
-- In the first ledger of a Blend auction there is no collateral on offer, and a withdrawal fails whatever the approvals are. Compare liquidators only when the lot is full.
+- In the first ledger of a Blend auction there is no collateral on offer, and a withdrawal fails whatever the approvals are. Compare liquidators only when the lot is full. After the 200th ledger Blend forgives part of the debt instead.
+- `authorized()` of the asset contract fails for an account without a trustline, instead of answering `false`. Anyone can delete an empty trustline of its own, so ask with `try_authorized`.
+- A delivery fails if the receiver's trustline has no room, although the receiver is approved.
+- The contracts must keep their own entries alive. A test network with a short minimum lifetime shows what they forget.
 - Tests build `Env` with `capture_snapshot_at_drop: false`. Snapshot files on `/mnt/c` cost seconds per `Env`.
 - Use `CARGO_TARGET_DIR` on the Linux filesystem when the checkout lives on a Windows drive.
 

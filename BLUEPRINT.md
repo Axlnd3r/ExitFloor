@@ -2,18 +2,20 @@
 
 The Rust crate, contract type and recorded testnet evidence retain the original ExitFloor identifiers.
 
-Version 1.0 · 15 December 2026 · target Stellar testnet · normative for this kit
+Version 2.0 · 24 December 2026 · target Stellar testnet · normative for this kit
+
+Sections 1 to 10 specify the order book, `contracts/exitfloor`. Section 11 specifies the liquidation that uses it. Version 1.0 of 15 December is [in the history of this file](https://github.com/Axlnd3r/ExitFloor/blob/f2fb0d1/BLUEPRINT.md). It allowed one sale per order, one hour at most, and stopped when a single buyer deleted its trustline.
 
 ## 1. Contract promise
 
-For a particular, immutable set of three funded bids, find the largest number of **whole** asset units that can be sold at or above a seller's minimum average price after excluding any one buyer. Record the seller's chosen quantity. Later, either exchange that exact quantity for at least the authorized cash amount or commit no trade.
+For a particular, immutable set of three funded bids, find the largest number of **whole** asset units that can be sold at or above a seller's minimum average price after excluding any one buyer. Record the seller's chosen quantity. Until the deadline, sell that quantity in one or more sales. Each sale happens completely or not at all, and all sales together bring at least the minimum average price.
 
 Two separate claims must stay separate in code and documentation.
 
 - **At seal time**, capacity is a conditional statement about bid prices, funded quantities, the eligibility snapshot and the one-exclusion model. It says nothing about an issuer-wide freeze, transfer limits or execution costs.
-- **At settlement**, a successful trade must conserve both assets, respect the signed route and meet the price floor. A transaction can fail or require a new signature. A prior reservation is a separate transaction.
+- **At settlement**, a successful trade must conserve both assets, respect the signed route and keep the average of all sales of the order at the floor or above. A transaction can fail or require a new signature. A prior reservation is a separate transaction.
 
-The seller may walk away. A maker accepts that option for a bounded interval. No protocol fee, premium or promised spread in v1. Price floor is gross of network costs. Addresses stand in for buyers. Common ownership of several addresses is outside the model.
+The seller may walk away. A maker accepts that option for a bounded interval. The keeper of section 11 gives this right up. No protocol fee, premium or promised spread in v1. Price floor is gross of network costs. Addresses stand in for buyers. Common ownership of several addresses is outside the model.
 
 ## 2. Decisions that remove ambiguity
 
@@ -23,8 +25,10 @@ The seller may walk away. A maker accepts that option for a bounded interval. No
 | Only quote tokens enter escrow | The contract never needs to hold restricted tBILL. The seller signs direct tBILL transfers at execution. |
 | Exactly three named buyers in fixed slots A, B, C | Deterministic ordering, fixed cost and a small authorization tree. No registry or unbounded iteration. |
 | A common `expires_at` per order | Every funded offer covers the same time interval. A maker signs the explicit deadline. |
-| One indivisible seller execution, partially fillable buyer bids | Order size can change only before sealing. No residual order, token receipt or partial seller settlement. |
-| Snapshot then execution | `seal` proves N−1 once. `settle` can use two survivors. Asking for another loss after the first would silently change the promise. |
+| One locked size, sold in parts | Loans come in different sizes and go bad at different times. What a sale leaves stays locked for the next one. |
+| The floor is an average over the order | A later sale may use up what an earlier one brought above the floor. Section 7 proves that no sequence of sales misses it. |
+| Snapshot then execution | `seal` proves N−1 once. `settle` uses whoever is approved in the ledger that delivers, even one survivor alone if it can pay. Asking for another loss after the first would silently change the promise. |
+| The seller may leave a buyer out | An approved buyer can still be unable to receive the asset, for example because its trustline is full. Its failure must not stop the sale to the others. |
 | Independent refunds | A failed refund never blocks settlement or another buyer's claim. Funds become withdrawable without an automatic loop. |
 | No mutable admin, proxy, rescue sweep or upgrade entry point | Testnet scope. Retire an incorrect build by deploying another instance. Do not abandon outstanding claims. |
 
@@ -39,11 +43,11 @@ All amounts below are integers. The suffix `_atoms` always denotes the smallest 
 | `SCALE` | `i128` | 10,000,000 atoms per whole token |
 | `requested`, `cap`, chosen `qty` | `u32` | 1 through 1,000,000 whole units. Each cap may exceed the requested size. |
 | `px_atoms`, `floor_atoms` | `i128` | 1 through 100,000,000,000 quote atoms per whole base unit |
-| `min_out_atoms` | `i128` | Positive total floor chosen for the current settlement. Must be at least the sealed minimum and at most actual proceeds. |
-| `expires_at` | `u64` | Unix seconds. Require `now < expires_at ≤ now + 3,600` at opening. |
+| `min_out_atoms` | `i128` | Minimum chosen for the current sale. Must be at least what the floor still needs after this sale and at most its actual proceeds. |
+| `expires_at` | `u64` | Unix seconds. Require `now < expires_at ≤ now + 432,000` at opening. Five days outlast the longest wait measured at a tokenized fund, 92 hours. |
 | `nonce` | `u64` | Seller-chosen nonzero ID, never reused under that seller. |
 | `slot` | `u32` | 0, 1 or 2. A, B and C respectively. |
-| `mask` | `u32` | Bit 0 = A, bit 1 = B, bit 2 = C. Valid settlement masks are 7, 6, 5 and 3. |
+| `mask` | `u32` | Bit 0 = A, bit 1 = B, bit 2 = C. A settlement mask names exactly the buyers that the seller wants and the issuer approves now. |
 
 Use `env.ledger().timestamp()` in seconds. The deadline is exclusive. At equality the trade is closed and expiry is available. Storage TTL is in ledgers and has a different purpose.
 
@@ -73,7 +77,7 @@ Stress      { at_request: Scenarios, q_max: u32, worst_at_max: Option<i128> }
 Seal        { qty: u32, q_max: u32, floor_total: i128, worst_atoms: i128,
               sealed_at: u64 }
 Plan        { mask: u32, fills: Fills, out_atoms: i128 }
-Receipt     { plan: Plan, settled_at: u64 }
+Receipt     { plan: Plan, settled_at: u64 }          the latest sale
 Phase       Funding | Sealed | Settled | Cancelled | Expired
 Order       { terms: Terms, phase: Phase, book: Book,
               seal: Option<Seal>, receipt: Option<Receipt> }
@@ -84,12 +88,13 @@ Reserves    { owed_atoms: i128, balance_atoms: i128 }
 - The key carries the seller. The slot determines the buyer. Derive refund addresses from stored terms. The key and immutable terms are never overwritten by a second `open`.
 - A funded slot remains `Some(Bid)` even if its remainder becomes zero. Original deposit is always derivable. No claim flag or duplicate free balance is necessary.
 - Keep terminal records as permanent logical tombstones for v1, subject to archival and restoration. Reusing a key after claims is forbidden. No garbage collection in the MVP.
-- Use instance and persistent TTL extension policies. For the demo set target to the lesser of 120,960 ledgers and the runtime maximum. Set threshold to the lesser of 17,280 ledgers and the target. Extend on creation and successful mutations, after the entries exist. Do not extend on views or rely on expiry of storage to unlock funds. Test restoration with a fresh simulation. When the RPC needs a restore step, complete it and simulate again.
+- Use instance and persistent TTL extension policies. For the demo set target to the lesser of 120,960 ledgers and the runtime maximum. Set threshold to the lesser of 103,680 ledgers and the target, so that an entry outlives the longest order whatever lifetime the network gives it at first. Extend on creation and successful mutations, after the entries exist. Do not extend on views or rely on expiry of storage to unlock funds. Test restoration with a fresh simulation. When the RPC needs a restore step, complete it and simulate again.
 - `Owed` is a shared write on funding, settlement and positive claims. This deliberately serializes cash accounting for the MVP. Expect contention and re-simulation. Never scan other orders to recompute it in production.
 
 ### Shape invariants
 
-- Funding has no seal or receipt. Sealed has a seal and no receipt. Settled has both. Cancelled and Expired retain a seal if one existed, but have no receipt.
+- Funding has no seal or receipt. Sealed has a seal, and a receipt once something was sold. Settled has both. Cancelled and Expired retain a seal and a receipt if they existed.
+- The size sold so far is not stored. It follows from each bid's cap, price and remaining cash.
 - No slot mutates its price or cap after funding. Only settlement and a successful refund can lower remaining cash.
 - Unsolicited quote transfers do not create orders, bids or refund rights. The reserve check is `balance ≥ owed`, never equality. A surplus is unallocated and cannot be withdrawn through v1.
 
@@ -107,8 +112,8 @@ All function signatures here omit the first Rust `Env` argument. Nonconstructor 
 | `fund(key, slot, cap, px_atoms, expires_at)` | `i128` deposited | Stored buyer in slot, including nested quote transfer |
 | `quote(key)` | `Stress` | Public read during Funding |
 | `seal(key, qty)` | `Seal` | Seller, with exact quantity |
-| `preview(key)` | `Plan` | Public read during Sealed |
-| `settle(key, expected_mask, min_out_atoms)` | `Receipt` | Seller, including exact base transfer subcalls |
+| `preview(key, qty, mask)` | `Plan` | Public read during Sealed. Considers only the buyers in `mask` |
+| `settle(key, qty, expected_mask, min_out_atoms)` | `Receipt` | Seller, including exact base transfer subcalls |
 | `cancel(key)` | `()` | Seller before deadline |
 | `expire(key)` | `()` | Anyone once the deadline is reached |
 | `claim(key, slot)` | `i128` returned | Anyone may trigger. Recipient is always the original stored buyer. |
@@ -127,11 +132,11 @@ Use `Address::require_auth()` for the entire current invocation on every actor-g
 
 For contract-held quote cash use direct SAC transfers from `env.current_contract_address()` to the stored seller or buyer. No blanket allowance, standing approval, delegated wallet, private-key service or new buyer signature at execution. Use the SDK's typed transfer client and its destination conversion for ordinary addresses. No muxed destinations in v1. A fee payer does not become a participant.
 
-Use `StellarAssetClient::authorized` to read actual base eligibility for the seller and each funded address. Treat a returned `false` for a buyer as a missing bit. If a lookup itself fails, propagate the host or SAC failure. Never convert an unknown result into a valid permission. A positive flag is insufficient to establish trustline headroom, available balance or legal eligibility. SAC transfer remains authoritative.
+Use `StellarAssetClient::authorized` to read actual base eligibility for the seller and each funded address. For a buyer treat `false` and a failed lookup alike as a missing bit. The asset contract cannot answer for an account that has deleted its trustline, and one buyer's account must not stop the sale to the others. For the seller propagate a failed lookup. Never convert an unknown result into a valid permission. A positive flag is insufficient to establish trustline headroom, available balance or legal eligibility. SAC transfer remains authoritative.
 
 ### Implementation review example
 
-A seller authorizing 800 units with A unavailable should see root `settle(key, 6, 7760000000)`. Under that approval the only seller debits are base transfers to B and C, each for 4,000,000,000 atoms. The escrow's 7,760,000,000-atom payment is a direct contract-authorized call. Reject an authorization tree missing either seller debit. No maker signature is requested here.
+A seller authorizing 800 units with A unavailable should see root `settle(key, 800, 6, 7760000000)`. Under that approval the only seller debits are base transfers to B and C, each for 4,000,000,000 atoms. The escrow's 7,760,000,000-atom payment is a direct contract-authorized call. Reject an authorization tree missing either seller debit. No maker signature is requested here.
 
 ## 6. State machine and transaction boundaries
 
@@ -144,7 +149,8 @@ stateDiagram-v2
     Sealed --> Cancelled: cancel
     Funding --> Expired: expire
     Sealed --> Expired: expire
-    Sealed --> Settled: settle full size
+    Sealed --> Sealed: settle a part
+    Sealed --> Settled: settle what is left
 ```
 
 A terminal phase never changes. A claim only reduces residual escrow. The passage of time disables live operations immediately, even if nobody has yet called `expire`. The UI must derive “deadline passed” from ledger time and show the public expiry action.
@@ -165,16 +171,16 @@ A terminal phase never changes. A claim only reduces residual escrow. The passag
 
 - Both actions require live Funding, three funded slots with their full deposits, quote solvency, seller base authorization and mask 7. There is no early fallback if a buyer was already excluded before sealing. Cancel or let the order expire and open a fresh order.
 - `quote` calculates the requested outcomes and `q_max` per section 7. If no positive quantity passes, return zero and `None` for worst proceeds. Do not represent insufficient capacity as zero proceeds.
-- `seal` authenticates the seller and computes the same result from current state. Reject zero, quantities above the request, or above `q_max`. Confirm the seller has enough base for the chosen quantity at this point. This check does not reserve inventory.
+- `seal` authenticates the seller and computes the same result from current state. Reject zero, quantities above the request, or above `q_max`. The seller need not hold the asset yet. Every sale checks that.
 - Calculate the worst proceeds for the **chosen** quantity and its minimum payment. Persist them with the timestamp, quantity and `q_max`. Set Sealed. Do not execute a trade or approve a future recipient implicitly.
 
 ### 6.4 Preview and settle
 
-1. Both actions require Sealed, an unexpired order, the stored seal, sufficient aggregate reserves, funded bid remainders, live seller eligibility and seller inventory. Build the current mask from all three registered bidders.
-2. Accept only 7, 6, 5, 3. Reject two missing permissions even if a lone maker could pay. Compute the best full fill under the current mask. Never run a second N−1 test over the survivors. Require `out_atoms ≥ seal.floor_total`.
+1. Both actions require Sealed, an unexpired order, the stored seal, sufficient aggregate reserves, a quantity from 1 to what is left of the size, live seller eligibility and enough of the asset for this sale. Build the current mask from all three registered bidders and keep only those that the caller asked for.
+2. Compute the best full fill of the quantity from what the bids in that mask still hold. Never run a second N−1 test over the survivors. Let `sold` and `paid` be the size and the proceeds of all earlier sales. Require `paid + out_atoms ≥ (sold + qty) × floor_atoms`.
 3. `preview` returns the concrete plan. It reserves nothing. The seller reviews buyer addresses, mask, amount, total and deadline. The client simulates the exact final call to derive footprint and auth data.
-4. `settle` requires seller auth and reuses the preview resolver in the live invocation. Require `expected_mask == plan.mask` and `seal.floor_total ≤ min_out_atoms ≤ plan.out_atoms`. A normal client pins `min_out_atoms` to the displayed amount. A user may explicitly choose a lower bound within the interval. Never accept a client-supplied allocation.
-5. Write the receipt, decrement each used buyer's remainder by its cost and subtract the total from `Owed`. Transition to Settled. Transfer base directly from the seller to positive fills in A/B/C order. Transfer one aggregated quote payment from escrow to the seller **last**. Verify the observed quote debit and reserve coverage. Only then publish the event and return.
+4. `settle` requires seller auth and reuses the preview resolver in the live invocation. Require `expected_mask == plan.mask` and `(sold + qty) × floor_atoms − paid ≤ min_out_atoms ≤ plan.out_atoms`. A normal client pins `min_out_atoms` to the displayed amount. A user may explicitly choose a lower bound within the interval. Never accept a client-supplied allocation.
+5. Write the receipt, decrement each used buyer's remainder by its cost and subtract the total from `Owed`. Transition to Settled if nothing is left of the size, else stay in Sealed. Transfer base directly from the seller to positive fills in A/B/C order. Transfer one aggregated quote payment from escrow to the seller **last**. Verify the observed quote debit and reserve coverage. Only then publish the event and return.
 6. If any nested call, accounting check or resource check fails, propagate the failure. No successful partial trade, automatic downgrade, skipped token transfer, success event or persistent Failed phase. A previously committed Sealed state remains available until expiry or cancellation.
 
 **Changing a route.** If A loses authorization between simulation and execution, a plan signed for mask 7 cannot silently become mask 6. Depending on the failure point, the old call can fail during simulation, authorization, resource checks or contract validation. Fetch a new preview, show B+C, re-simulate, obtain fresh approval and submit before the deadline. When status is unknown, read the receipt and transaction status before retrying.
@@ -210,7 +216,16 @@ The search is capped at 20 iterations for 1,000,000 units. Use a bounded loop or
 
 **Why this is correct.** With linear fixed prices and divisible buyer capacities in whole lots, replacing any lower-paying unit by an available higher-paying unit never lowers proceeds. The sorted marginal prices cannot rise, so average proceeds per unit cannot rise as size grows. The feasible quantities for each mask therefore form a prefix. Their intersection is also a prefix. Fixed fees, minimum fill sizes, tiered pricing or fractional rounding would require a new proof before reusing this search.
 
-**Transfer bound.** For any sealed quantity the two highest-ranked bids must have enough combined capacity, since the scenario without the third-ranked buyer passed. With three available buyers the normal route uses at most two positive base transfers. With one loss only two bids survive. The pure matcher may nevertheless fill all three on a larger, unsealed quote.
+**Several sales.** Let `p1 ≥ p2 ≥ p3` be the prices, `c1, c2, c3` the caps and `S` the sealed size. After any sales let `x1, x2, x3` be the units that each buyer took and `Q ≤ S` their sum. As long as at most one buyer is missing at each sale, every sale can be filled, and the proceeds never fall below `Q × floor`.
+
+- *Capacity.* `seal` proved that any two caps add up to at least `S`. All sales together took at most `Q` from any two buyers, so these two can still take at least `S − Q`, which is all that is left.
+- *Floor, buyer 3 unused.* Every unit brought at least `p2`. So the proceeds are at least `p2 × Q ≥ F({2,3},Q)`.
+- *Floor, buyer 3 used.* It is used only when buyer 1 is missing and buyer 2 is used up, or the other way round. If `x2 = c2`, the proceeds `p1·x1 + p2·c2 + p3·x3` are at least `p2·c2 + p3·(Q − c2) = F({2,3},Q)`. If `x1 = c1`, they are at least `F({1,3},Q)` in the same way.
+- `seal` proved that both of these are at least `Q × floor` for every `Q ≤ S`.
+
+A sale to one buyer alone is allowed if it meets the floor of section 6.4 itself, and it breaks nothing for later sales. Whenever a later sale with two approved buyers uses buyer 3, buyer 1 or 2 is used up and the formula above holds however buyer 3 got its earlier units. If the later sale does not use buyer 3, its units bring at least `p2`, and `p2 ≥ floor`. `math::tests::exhaustive_sale_sequences_never_miss_the_floor` checks both statements on 1,728 small books and all 320,224 sales with two or three approved buyers that can follow each other.
+
+**Transfer bound.** Any two bids can take all that is left, so a sale with two or three approved buyers makes at most two positive base transfers. The pure matcher may nevertheless fill all three on a larger, unsealed quote.
 
 **Worked boundary.** With A excluded and q between 400 and 1,000, proceeds are `3_920_000_000 + (q − 400) × 9_600_000` quote atoms. At 800, proceeds = 7,760,000,000. At 801, proceeds = 7,769,600,000 versus 7,769,700,000 required. The deficit is 100,000 atoms, exactly 0.01 tUSD.
 
@@ -220,9 +235,9 @@ The search is capped at 20 iterations for 1,000,000 units. Use a bounded loop or
 | --- | --- |
 | I1 | Each funded bid's deposit equals cash spent plus cash already refunded plus remaining cash. No negative component. |
 | I2 | Global `Owed` equals the sum of all slot remainders across all orders. The quote SAC balance covers `Owed`. Unsolicited transfers change only surplus. |
-| I3 | For a successful sale, positive fills belong to active buyers, sum to exactly the sealed size and never exceed their individual caps. |
+| I3 | For a successful sale, positive fills belong to active buyers, sum to exactly its quantity and never exceed what is left of their caps. All sales of an order together never exceed the sealed size. |
 | I4 | Seller base debit equals buyer base credits. Quote payout equals summed bid costs, escrow debit and reduction in `Owed`. |
-| I5 | Receipt proceeds meet both the sealed floor and the signed minimum. No more than one receipt per key. |
+| I5 | The proceeds of a sale meet the signed minimum. The proceeds of all sales of an order so far meet the floor price for all units sold so far. |
 | I6 | An escrow slot may fund once. A claim can return only an existing positive remainder to its original buyer. |
 | I7 | No trade, cancellation or funding after deadline. Expiry cannot occur before it. A claim never depends on seller cooperation. |
 | I8 | Every failed invocation leaves contract business state and trade-token balances unchanged. Prior transactions, fees, sequence numbers and diagnostic traces are outside this claim. |
@@ -240,7 +255,7 @@ Use `#[contracterror]` with explicit `#[repr(u32)]` discriminants. Keep numeric 
 | 7 BadDeadline · 8 DeadlinePassed · 9 TooEarly | Invalid or mismatched signed expiry, late action or premature expiry |
 | 10 BadSlot · 11 BadQty · 12 BadPrice | Slot, amount or price outside defined bounds |
 | 13 SlotFunded · 14 Incomplete · 15 Ineligible | Duplicate funding, missing bids or failed eligibility when all are required |
-| 16 UnsafeSize · 17 NoCoverage · 18 RouteChanged | Exceeds computed capacity, invalid live survivor set or fill, signed mask mismatch |
+| 16 UnsafeSize · 17 NoCoverage · 18 RouteChanged | Exceeds computed capacity, the approved buyers cannot take the quantity at the floor, signed mask mismatch |
 | 19 BadMinimum · 20 NoRefund · 21 ShortInventory | Invalid total minimum, missing or zero claim, insufficient seller balance |
 | 22 Arithmetic · 23 Insolvent · 24 BadDelta | Checked arithmetic failure, broken reserves, unexpected observed quote movement |
 
@@ -251,7 +266,7 @@ Use lower snake case topics through typed events. Use the event name, seller add
 | `opened` | requested, floor_atoms, expires_at |
 | `funded` | buyer, cap, px_atoms, deposited_atoms, with slot |
 | `sealed` | qty, q_max, floor_total, worst_atoms |
-| `settled` | mask, fills, out_atoms, settled_at |
+| `settled` | mask, fills, out_atoms, left, settled_at |
 | `cancelled` · `expired` | ledger timestamp |
 | `claimed` | buyer, refund_atoms, with slot |
 
@@ -265,3 +280,37 @@ An RPC simulation failure is not an on-chain event. Use the persisted order as t
 - [State archival and restoration](https://developers.stellar.org/docs/learn/fundamentals/contract-development/storage/state-archival) and [testing guidance](https://developers.stellar.org/docs/build/guides/testing/fuzzing).
 
 Before release, reconcile compiled ABI, errors, event decoding and fixture deltas against this specification and [the acceptance suite](docs/ACCEPTANCE.md).
+
+## 11. Liquidation on Blend V2
+
+Two contracts per pool turn a standing order into a liquidation that anyone can start. `contracts/keeper` takes the flash loan and is the only contract that people call. `contracts/flash-seller` receives the loan and is the seller in the order book. They are two because Blend calls the receiver while the borrower is still on the stack, and Soroban does not let a contract be entered twice.
+
+Fixed at deployment: pool, order book, base, quote, each other's address and at most one redemption desk. There is no admin, fee, price feed or upgrade path.
+
+| Entry point of the keeper | Who authorizes | Effect |
+| --- | --- | --- |
+| `open(operator, terms) → nonce` | Operator, anyone may be one | Opens an order with the flash seller as its seller |
+| `arm(nonce, qty)` | Operator of the order | `seal`. The pool need not hold any collateral yet |
+| `cancel(nonce)` | Operator of the order | Lets the buyers go. Refused with `Locked` once the size is locked |
+| `liquidate(caller, nonce, borrower, percent, qty, min_gain, desk) → Outcome` | Caller, anyone | The transaction below |
+| `collect(borrower) → i128` | Nobody | Hands over collateral that the borrower could not receive earlier |
+| `run(nonce)` · `links()` | Nobody | Reads |
+
+`liquidate` borrows `qty` units from the pool, sells them, fills `percent` of what is left in the borrower's auction, repays its whole debt and returns the loan out of the collateral that was won. All of it happens in one transaction or none of it.
+
+**The sale.** With `desk` the redemption desk is asked first, for no less than the buyers would pay now, or the floor if none can. Only what arrives counts, not what the desk reports. What it pays above the buyers' price goes to the buyers, by the size that each would have bought. If the desk cannot buy, all three buyers are tried, then the order without A, without B and without C. A failed attempt is undone by the host and changes nothing.
+
+**Who gets what.** The pool gets the whole debt of the filled share. The caller gets the rest of the cash. The borrower gets all collateral beyond `qty`. The desk or the buyers get `qty`.
+
+| ID | Must hold after every successful call |
+| --- | --- |
+| K1 | The keeper has no position in the pool, neither debt nor collateral. |
+| K2 | Keeper and flash seller hold nothing, except collateral kept for a borrower that could not receive it. That collateral cannot be used for another loan. |
+| K3 | Sales to the buyers never exceed the locked size. A sale to the desk leaves the order as it was. |
+| K4 | Between `arm` and the deadline neither the operator nor a buyer can withdraw the order. |
+| K5 | A buyer, a borrower or a desk that cannot receive or pay does not stop the liquidation, as long as the others can. |
+| K6 | The caller's gain is at least `min_gain` and never negative. |
+
+**The pool's cap.** An operator who keeps orders of at least Blend's `supply_cap` open covers every unit that the pool can hold. Blend delays a change of the cap in a live pool by seven days, so the cap is set once and the orders are renewed. `web/check-order.mjs` compares the two on the ledger.
+
+**What it relies on.** The issuer can stop everything by withdrawing the approval of the pool, the keeper or the flash seller. The issuer of the payment asset can freeze the escrow. Blend lends nothing while a pool is on ice, flash loans included, and never the last unit that it holds. From the 200th ledger of an auction Blend forgives half a percent of the debt with every ledger, and after 400 the pool gets nothing, as in every Blend auction. Somebody has to call in time.

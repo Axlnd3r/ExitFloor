@@ -1,8 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {readCodes} from '../codes.mjs';
 import {BLEND_POOL} from '../src/liquidation.mjs';
-import {report, short, summary, wait} from '../src/record.mjs';
+import {orderReport, report, short, summary, wait} from '../src/record.mjs';
+import {digest} from '../src/sandbox.mjs';
+import {redemption} from '../src/hours.mjs';
 import {summarize} from '../../tools/permission_history.mjs';
 
 const text=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
@@ -31,6 +34,20 @@ test('the written report and the README show the recorded run',async()=>{
   const {hash,refused,repaid,issuer}=summary(record), readme=await text('README.md');
   assert.equal(await text('evidence/liquidation-testnet.md'),report(record));
   for(const part of [hash,refused.hash,short(repaid),wait(issuer.hours)]) assert.ok(readme.includes(part),`README.md should show ${part}`);
+});
+test('the locked order runs the contracts of this repository and is reported as recorded',async()=>{
+  const locked=JSON.parse(await text('evidence/outro-order-testnet.json')), {order,steps,wasm}=locked;
+  const shipped=Object.fromEntries(Object.entries(await readCodes()).map(([name,code])=>[name,digest(code)]));
+  assert.deepEqual(wasm,shipped);
+  assert.equal(await text('evidence/outro-order-testnet.md'),orderReport(locked));
+  // First the way out, then the loan. Only one step was meant to be refused.
+  const at=name=>steps.findIndex(step=>step.name===name);
+  assert.ok(at('arm')<at('cap') && at('cap')<at('loan') && at('loan')<at('lose'));
+  assert.deepEqual(steps.filter(s=>s.state!=='done').map(s=>[s.name,s.state]),[['over','refused']]);
+  // BENJI is closed when the price falls, and the order is still open.
+  assert.equal(redemption(new Date(order.falls*1000)).open,false);
+  assert.ok(order.falls<order.expires);
+  assert.ok((await text('README.md')).includes(steps[at('arm')].hash),'README.md should link to the locked order');
 });
 test('withdrawals inside the approving transaction are counted apart',()=>{
   const at=h=>new Date(Date.UTC(2026,9,1,h)).toISOString();

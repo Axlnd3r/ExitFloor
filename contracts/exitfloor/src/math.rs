@@ -187,6 +187,15 @@ mod tests {
         assert_eq!(worst(&lots, 800), Ok(Some(7_760_000_000)));
     }
 
+    /// The worst case is to lose the buyer who pays the most, whatever its slot is.
+    #[test]
+    fn the_worst_case_is_found_in_every_slot() {
+        let [a, b, c] = treasury();
+        for lots in [[a, b, c], [b, a, c], [c, b, a]] {
+            assert_eq!(worst(&lots, 800), Ok(Some(7_760_000_000)));
+        }
+    }
+
     #[test]
     fn ties_follow_slot_order_and_execution_is_by_slot() {
         let lots = [

@@ -2,7 +2,26 @@
 
 Only results that were actually run are listed as done. Updated 24 December 2026.
 
-## Verification on 24 December
+## Version 2 of the contracts, 24 December
+
+An order is now locked before anything goes wrong, lasts up to five days, can be used by anyone and in parts, and cannot be withdrawn.
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| **An order locked on the public testnet**, for a loan that goes bad four days later | 800 tBILL locked in [ledger 6416325](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7), before the pool held any. The pool's cap was set to 800, and Blend [refused 801](https://stellar.expert/explorer/testnet/tx/d46de95981ca437ea9a1822e34d09f8a7ec95022855d178fc0cb776eb4de82b4) in ledger 6416331. [Record](evidence/outro-order-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/51557556465). Both were also read back from Horizon: one successful, one failed |
+| Is that pool covered? | `check-order.mjs`: 800 tBILL can be sold for 776.00 tUSD with buyer A and the desk lost. The Wasm on the ledger equals this repository | Read from testnet in the same run |
+| The liquidation with that order | **Not done yet.** Scheduled for 28 December, 04:17 UTC | |
+| Rehearsal: the same two commands with 0.1, 1, 3.77 and 4.6 days in between | 517 tBILL sold for 504.32 tUSD each time, 490.00 to 490.12 repaid, 283 left for the next loan | Local ledger |
+| Contract gates | 87 tests: 52 for the order book, 35 for the liquidation in Blend's published pool Wasm. Model check, formatting, Clippy and build | `scripts/check.sh`, also in [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) |
+| Every way to split a safe size | 320,224 sales on 1,728 small books, any one buyer missing each time: always filled, never below the floor on average | `cargo test` |
+| Both sides of the run, deleted trustlines, command line tools | 3 end-to-end tests passed | `scripts/e2e.sh`, local ledger |
+| Size of the liquidation transaction with buyer A and the desk lost | 13.7 million instructions, 41 entries, 21 of them written, 6.3 KB | Simulation on the local ledger |
+| **Run it live** in Chrome, 1280 px wide | Completed, no console errors | Local ledger |
+| Wasm | Order book `f39d9bf0…`, keeper `eda29509…`, flash seller `77d7219b…`, stage `0523d603…`. The full hashes are in the record above | Built by CI, which compares the shipped files byte for byte |
+
+**Found on the way.** Version 1 asked the asset contract whether a buyer is approved and stopped when that question failed. It fails for an account that has deleted its trustline, which any buyer can do at any time. So a single buyer could block the sale that was supposed to survive losing one. Tests with real accounts showed it. Version 2 counts such a buyer as lost, and leaves out one whose trustline has no room.
+
+## Verification on 24 December, version 1
 
 The site and the README were reduced to one feature, the liquidation. The simulator, exit check, plain sale and order desk were removed from the site. Their results below remain as history.
 
@@ -85,9 +104,9 @@ The 16 December offline simulator passed four Node tests, including the 800/801 
 
 ## Known limits of this evidence
 
-- Host tests use contract addresses for participants. G-account trustlines and issuer flags are covered by one testnet run, not by repeated or adversarial network tests.
+- Host tests of the order book use contract addresses for participants. Those of the liquidation use accounts with trustlines. Neither replaces adversarial tests on a network.
 - The testnet run did not exercise the failed-payout rollback, expiry or cancellation on chain; those are host tests only.
 - The Wasm was reproduced byte for byte with the pinned toolchain on GitHub Actions. Other toolchains can give a different hash.
 - Archival and restoration of order entries has not been exercised.
-- The Blend liquidation has not run on a public network yet. The demo pool's price feed and backstop figures are staged.
+- The price feed, the backstop figures and the redemption desk of the demo pool are staged.
 - `docs/internal/START-HERE.md` originally quoted `27376 allocation checks` from a checker that was not part of this kit. The checker here is a new implementation and reports `40281`.

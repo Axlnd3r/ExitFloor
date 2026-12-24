@@ -20,10 +20,16 @@ pub trait Contract {
     fn settle(
         env: soroban_sdk::Env,
         key: OrderKey,
+        qty: u32,
         expected_mask: u32,
         min_out_atoms: i128,
     ) -> Result<Receipt, Error>;
-    fn preview(env: soroban_sdk::Env, key: OrderKey) -> Result<Plan, Error>;
+    fn preview(
+        env: soroban_sdk::Env,
+        key: OrderKey,
+        qty: u32,
+        mask: u32,
+    ) -> Result<Plan, Error>;
     fn reserves(env: soroban_sdk::Env) -> Reserves;
     fn __constructor(
         env: soroban_sdk::Env,
@@ -254,6 +260,7 @@ pub struct SettledEvent {
     pub mask: u32,
     pub fills: Fills,
     pub out_atoms: i128,
+    pub left: u32,
     pub settled_at: u64,
 }
 #[soroban_sdk::contractevent(topics = ["cancelled"], data_format = "map")]
