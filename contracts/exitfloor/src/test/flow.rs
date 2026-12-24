@@ -54,7 +54,7 @@ fn revoked_a_rejects_stale_route_then_b_and_c_settle() {
     let w = World::new();
     let key = w.treasury(1);
     w.ef.seal(&key, &800);
-    let stale = w.ef.preview(&key);
+    let stale = w.ef.preview(&key, &800, &7);
     assert_eq!(
         stale,
         Plan {
@@ -70,10 +70,10 @@ fn revoked_a_rejects_stale_route_then_b_and_c_settle() {
 
     w.set_base_auth(0, false);
     assert_eq!(
-        w.ef.try_settle(&key, &7, &7_900_000_000),
+        w.ef.try_settle(&key, &800, &7, &7_900_000_000),
         Err(Ok(Error::RouteChanged))
     );
-    let fresh = w.ef.preview(&key);
+    let fresh = w.ef.preview(&key, &800, &7);
     assert_eq!(
         fresh,
         Plan {
@@ -86,7 +86,7 @@ fn revoked_a_rejects_stale_route_then_b_and_c_settle() {
             out_atoms: 7_760_000_000,
         }
     );
-    let receipt = w.ef.settle(&key, &6, &7_760_000_000);
+    let receipt = w.ef.settle(&key, &800, &6, &7_760_000_000);
     assert_eq!(receipt.plan, fresh);
     assert_eq!(receipt.settled_at, T0);
     let last = w.env.events().all().filter_by_contract(&w.id);
@@ -99,6 +99,7 @@ fn revoked_a_rejects_stale_route_then_b_and_c_settle() {
                 mask: 6,
                 fills: fresh.fills.clone(),
                 out_atoms: 7_760_000_000,
+                left: 0,
                 settled_at: T0,
             }
             .to_xdr(&w.env, &w.id)
@@ -141,7 +142,7 @@ fn all_active_route_fills_a_then_b_and_min_out_is_a_bound() {
     w.ef.seal(&key, &800);
     // A lower signed minimum inside [floor_total, out] is allowed; the payout
     // is still the full plan amount.
-    let r = w.ef.settle(&key, &7, &7_800_000_000);
+    let r = w.ef.settle(&key, &800, &7, &7_800_000_000);
     assert_eq!(
         r.plan.fills,
         Fills {
@@ -168,14 +169,14 @@ fn signed_minimum_must_sit_between_floor_and_plan() {
     w.ef.seal(&key, &800);
     w.set_base_auth(0, false);
     assert_eq!(
-        w.ef.try_settle(&key, &6, &7_759_999_999),
+        w.ef.try_settle(&key, &800, &6, &7_759_999_999),
         Err(Ok(Error::BadMinimum))
     );
     assert_eq!(
-        w.ef.try_settle(&key, &6, &7_760_000_001),
+        w.ef.try_settle(&key, &800, &6, &7_760_000_001),
         Err(Ok(Error::BadMinimum))
     );
-    w.ef.settle(&key, &6, &7_760_000_000);
+    w.ef.settle(&key, &800, &6, &7_760_000_000);
 }
 
 #[test]
@@ -185,14 +186,14 @@ fn two_missing_permissions_have_no_coverage() {
     w.ef.seal(&key, &800);
     w.set_base_auth(0, false);
     w.set_base_auth(1, false);
-    assert_eq!(w.ef.try_preview(&key), Err(Ok(Error::NoCoverage)));
+    assert_eq!(w.ef.try_preview(&key, &800, &7), Err(Ok(Error::NoCoverage)));
     assert_eq!(
-        w.ef.try_settle(&key, &4, &7_760_000_000),
+        w.ef.try_settle(&key, &800, &4, &7_760_000_000),
         Err(Ok(Error::NoCoverage))
     );
     // Restoring one permission restores a one-exclusion route.
     w.set_base_auth(1, true);
-    assert_eq!(w.ef.preview(&key).mask, 6);
+    assert_eq!(w.ef.preview(&key, &800, &7).mask, 6);
 }
 
 #[test]
@@ -201,10 +202,13 @@ fn seller_losing_eligibility_or_inventory_blocks_settlement() {
     let key = w.treasury(1);
     w.ef.seal(&key, &800);
     w.base.admin.set_authorized(&w.seller, &false);
-    assert_eq!(w.ef.try_preview(&key), Err(Ok(Error::Ineligible)));
+    assert_eq!(w.ef.try_preview(&key, &800, &7), Err(Ok(Error::Ineligible)));
     w.base.admin.set_authorized(&w.seller, &true);
     w.base.token.burn(&w.seller, &(201 * SCALE));
-    assert_eq!(w.ef.try_preview(&key), Err(Ok(Error::ShortInventory)));
+    assert_eq!(
+        w.ef.try_preview(&key, &800, &7),
+        Err(Ok(Error::ShortInventory))
+    );
 }
 
 #[test]
@@ -219,11 +223,11 @@ fn two_simultaneous_orders_keep_cash_isolated() {
 
     w.ef.seal(&k1, &800);
     w.ef.seal(&k2, &100);
-    let r2 = w.ef.settle(&k2, &7, &1_000_000_000);
+    let r2 = w.ef.settle(&k2, &100, &7, &1_000_000_000);
     assert_eq!(r2.plan.fills, Fills { a: 100, b: 0, c: 0 });
     // Order 1 is untouched by order 2's settlement.
     assert_eq!(w.ef.order(&k1).unwrap().phase, Phase::Sealed);
-    let r1 = w.ef.settle(&k1, &7, &7_900_000_000);
+    let r1 = w.ef.settle(&k1, &800, &7, &7_900_000_000);
     assert_eq!(
         r1.plan.fills,
         Fills {
@@ -284,11 +288,11 @@ fn demo_treasury_story() {
     println!("Issuer revokes A's tBILL authorization.");
     println!(
         "settle(mask 7, old plan) -> {:?}",
-        w.ef.try_settle(&key, &7, &7_900_000_000)
+        w.ef.try_settle(&key, &800, &7, &7_900_000_000)
             .unwrap_err()
             .unwrap()
     );
-    let plan = w.ef.preview(&key);
+    let plan = w.ef.preview(&key, &800, &7);
     println!(
         "preview -> mask {} fills A {} B {} C {} out {} tUSD",
         plan.mask,
@@ -297,7 +301,7 @@ fn demo_treasury_story() {
         plan.fills.c,
         tusd(plan.out_atoms)
     );
-    w.ef.settle(&key, &plan.mask, &plan.out_atoms);
+    w.ef.settle(&key, &800, &plan.mask, &plan.out_atoms);
     println!(
         "settled: seller tUSD {}, seller tBILL left {}, B tBILL {}, C tBILL {}",
         tusd(w.quote_bal(&w.seller)),

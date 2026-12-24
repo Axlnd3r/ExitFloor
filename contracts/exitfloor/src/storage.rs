@@ -7,8 +7,8 @@ use crate::types::{DataKey, Order, OrderKey, Pair};
 
 /// Demo TTL target in ledgers (about seven days at five seconds per ledger).
 const TTL_TARGET: u32 = 120_960;
-/// Extend when the remaining TTL drops below this (about one day).
-const TTL_THRESHOLD: u32 = 17_280;
+/// Extend when the remaining TTL drops below this. Six days outlast the longest order.
+const TTL_THRESHOLD: u32 = 103_680;
 
 /// `(threshold, target)` bounded by the runtime maximum.
 fn ttl_policy(env: &Env) -> (u32, u32) {

@@ -1,7 +1,19 @@
-name: Record a liquidation on testnet
-# Runs only when started by hand. Sends real testnet transactions with throwaway accounts.
+name: Record Outro on testnet
+# Two parts that may lie days apart. Both send real testnet transactions with throwaway
+# accounts. The second part knows only what the first one published in evidence/.
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: Lock a new order, or liquidate with the published one
+        type: choice
+        options: [lock, liquidate]
+      falls:
+        description: For a new order, when the price of tBILL falls
+        default: 2026-12-28T04:00Z
+  # Monday morning in Asia, Sunday night in New York. Nobody has to start it.
+  schedule:
+    - cron: '17 4 28 12 *'
 
 permissions:
   contents: read
@@ -10,15 +22,30 @@ jobs:
   record:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && node record-liquidation.mjs ../liquidation
-        working-directory: web
-      - run: cat liquidation.md >> "$GITHUB_STEP_SUMMARY"
+      - run: npm ci && mkdir ../record
+      - name: Lock an order
+        if: inputs.part == 'lock'
+        run: node record.mjs lock ../record/outro-order-testnet.json "$FALLS"
+        env:
+          FALLS: ${{ inputs.falls }}
+      - name: Liquidate with the published order
+        if: inputs.part != 'lock'
+        run: |
+          cp ../evidence/outro-order-testnet.json ../record/
+          node record.mjs liquidate ../record/outro-order-testnet.json ../record/outro-liquidation-testnet
+      - name: What the pool's operator sees now
+        run: node check-order.mjs $(node -p "const {order}=require('../record/outro-order-testnet.json'); order.keeper+' '+order.nonce")
+      - run: cat ../record/*.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: liquidation-record
-          path: liquidation.*
+          name: record
+          path: record/

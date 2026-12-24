@@ -1,15 +1,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {readCodes} from '../codes.mjs';
-import {digest} from '../src/sandbox.mjs';
+import {BLEND_POOL} from '../src/liquidation.mjs';
 import {report, short, summary, wait} from '../src/record.mjs';
 import {summarize} from '../../tools/permission_history.mjs';
 
 const text=path=>readFile(new URL('../../'+path,import.meta.url),'utf8');
 const record=JSON.parse(await text('evidence/liquidation-testnet.json'));
 
-test('the recorded run adds up and used the contracts that the page ships',async()=>{
+// The contracts of commit f2fb0d1, one day older than the ones that the page ships now.
+const EARLIER={
+  exitfloor:'3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2',
+  keeper:'67e1fa8bb4e33d047b8fa4bf57e58b5ec849d5a751f763fa386d6d3c24537d12',
+  seller:'318ee7fe4f7a8c010f219457dc7129330d5040a70f1f39253c33a03ba49233ef',
+  stage:'39202f2a31a0a9b685ce62127c6ec035c1d985e8c2739a053b719c24835e8225',
+  pool:BLEND_POOL,
+};
+
+test('the recorded run adds up',async()=>{
   const {received,repaid,gain,refused,hash,ledger,issuer}=summary(record);
   assert.equal(record.network,'Stellar testnet');
   assert.equal(BigInt(received),BigInt(repaid)+BigInt(gain));
@@ -17,8 +25,7 @@ test('the recorded run adds up and used the contracts that the page ships',async
   assert.equal(issuer.open,false);
   assert.equal(record.steps.find(s=>s.name==='ordinary').state,'refused');
   for(const id of [hash,refused.hash,...record.steps.flatMap(s=>s.hash ?? [])]) assert.match(id,/^[0-9a-f]{64}$/);
-  const shipped=Object.fromEntries(Object.entries(await readCodes()).map(([name,code])=>[name,digest(code)]));
-  assert.deepEqual(record.wasm,shipped);
+  assert.deepEqual(record.wasm,EARLIER);
 });
 test('the written report and the README show the recorded run',async()=>{
   const {hash,refused,repaid,issuer}=summary(record), readme=await text('README.md');

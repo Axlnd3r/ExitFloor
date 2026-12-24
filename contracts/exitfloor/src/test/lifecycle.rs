@@ -1,8 +1,13 @@
 //! Deadlines, cancellation, duplicates, validation, reserves and rollback.
+extern crate std;
+
 use super::*;
 use crate::types::DataKey;
 use crate::{Error, Phase, Reserves, Slot};
-use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+use soroban_sdk::{
+    contract, contractimpl,
+    testutils::storage::{Instance as _, Persistent as _},
+};
 
 /// soroban-env-host SAC `ContractError::BalanceDeauthorizedError`.
 const SAC_BALANCE_DEAUTHORIZED: u32 = 11;
@@ -14,12 +19,15 @@ fn deadline_is_exclusive_for_trading_and_inclusive_for_expiry() {
     w.ef.seal(&key, &800);
     w.set_time(DEADLINE - 1);
     assert_eq!(w.ef.try_expire(&key), Err(Ok(Error::TooEarly)));
-    assert_eq!(w.ef.preview(&key).mask, 7);
+    assert_eq!(w.ef.preview(&key, &800, &7).mask, 7);
 
     w.set_time(DEADLINE);
-    assert_eq!(w.ef.try_preview(&key), Err(Ok(Error::DeadlinePassed)));
     assert_eq!(
-        w.ef.try_settle(&key, &7, &7_900_000_000),
+        w.ef.try_preview(&key, &800, &7),
+        Err(Ok(Error::DeadlinePassed))
+    );
+    assert_eq!(
+        w.ef.try_settle(&key, &800, &7, &7_900_000_000),
         Err(Ok(Error::DeadlinePassed))
     );
     assert_eq!(w.ef.try_cancel(&key), Err(Ok(Error::DeadlinePassed)));
@@ -79,7 +87,7 @@ fn cancel_releases_claims_without_moving_tokens() {
     assert_eq!(order.phase, Phase::Cancelled);
     assert!(order.seal().is_some());
     assert_eq!(
-        w.ef.try_settle(&key, &7, &7_900_000_000),
+        w.ef.try_settle(&key, &800, &7, &7_900_000_000),
         Err(Ok(Error::WrongPhase))
     );
     assert_eq!(w.ef.try_cancel(&key), Err(Ok(Error::WrongPhase)));
@@ -110,9 +118,9 @@ fn duplicate_calls_are_rejected() {
     w.ef.seal(&key, &800);
     assert_eq!(w.ef.try_seal(&key, &800), Err(Ok(Error::WrongPhase)));
     assert_eq!(w.ef.try_quote(&key), Err(Ok(Error::WrongPhase)));
-    w.ef.settle(&key, &7, &7_900_000_000);
+    w.ef.settle(&key, &800, &7, &7_900_000_000);
     assert_eq!(
-        w.ef.try_settle(&key, &7, &7_900_000_000),
+        w.ef.try_settle(&key, &800, &7, &7_900_000_000),
         Err(Ok(Error::WrongPhase))
     );
     assert_eq!(w.ef.try_cancel(&key), Err(Ok(Error::WrongPhase)));
@@ -148,9 +156,9 @@ fn open_validates_key_bounds_deadline_and_parties() {
     let mut t = ok.clone();
     t.expires_at = T0;
     assert_eq!(w.ef.try_open(&w.key(1), &t), Err(Ok(Error::BadDeadline)));
-    t.expires_at = T0 + 3_601;
+    t.expires_at = T0 + 5 * 86_400 + 1;
     assert_eq!(w.ef.try_open(&w.key(1), &t), Err(Ok(Error::BadDeadline)));
-    t.expires_at = T0 + 3_600;
+    t.expires_at = T0 + 5 * 86_400;
     assert_eq!(w.ef.try_open(&w.key(9), &t), Ok(Ok(())));
 
     let party_cases = [
@@ -243,13 +251,19 @@ fn quote_and_seal_require_a_complete_fully_eligible_book() {
 }
 
 #[test]
-fn seal_checks_seller_inventory_without_reserving_it() {
+fn a_size_can_be_locked_before_the_seller_holds_the_asset() {
     let w = World::new();
     let key = w.treasury(1);
-    w.base.token.burn(&w.seller, &(300 * SCALE));
-    assert_eq!(w.ef.try_seal(&key, &800), Err(Ok(Error::ShortInventory)));
-    w.ef.seal(&key, &700);
-    assert_eq!(w.base_bal(&w.seller), 700 * SCALE);
+    w.base.token.burn(&w.seller, &(1_000 * SCALE));
+    assert_eq!(w.ef.seal(&key, &800).worst_atoms, 7_760_000_000);
+    // The sale itself needs the asset, for as many units as it sells.
+    w.base.admin.mint(&w.seller, &(300 * SCALE));
+    assert_eq!(
+        w.ef.try_preview(&key, &301, &7),
+        Err(Ok(Error::ShortInventory))
+    );
+    w.ef.settle(&key, &300, &7, &2_970_000_000);
+    assert_eq!(w.base_bal(&w.seller), 0);
     assert_eq!(w.base_bal(&w.id), 0);
 }
 
@@ -264,6 +278,18 @@ fn no_safe_size_means_nothing_can_be_sealed() {
     assert_eq!(s.q_max, 0);
     assert_eq!(s.worst_at_max, None);
     assert_eq!(w.ef.try_seal(&key, &1), Err(Ok(Error::UnsafeSize)));
+}
+
+#[test]
+fn unsolicited_cash_disturbs_no_step_of_an_order() {
+    let w = World::new();
+    w.quote.admin.mint(&w.id, &SCALE);
+    let key = w.treasury(1);
+    w.ef.seal(&key, &800);
+    w.ef.settle(&key, &800, &7, &7_900_000_000);
+    w.ef.claim(&key, &2);
+    assert_eq!(w.ef.reserves().owed_atoms, 1_960_000_000);
+    assert_eq!(w.ef.reserves().balance_atoms, 1_960_000_000 + SCALE);
 }
 
 #[test]
@@ -298,7 +324,7 @@ fn failed_final_payout_rolls_back_every_trade_effect() {
     let key = w.treasury(1);
     w.ef.seal(&key, &800);
     w.set_base_auth(0, false);
-    let plan = w.ef.preview(&key);
+    let plan = w.ef.preview(&key, &800, &7);
     assert_eq!(plan.mask, 6);
     // The seller's right to receive tUSD breaks after both tBILL deliveries
     // would have happened, at the final quote transfer.
@@ -306,7 +332,7 @@ fn failed_final_payout_rolls_back_every_trade_effect() {
     let order_before = w.ef.order(&key).unwrap();
     let reserves_before = w.ef.reserves();
 
-    let r = w.ef.try_settle(&key, &6, &7_760_000_000);
+    let r = w.ef.try_settle(&key, &800, &6, &7_760_000_000);
     // The failure comes from the final quote transfer: SAC contract error 11
     // is BalanceDeauthorizedError on the seller's tUSD balance. The B and C
     // tBILL transfers before it had succeeded inside the same invocation.
@@ -326,7 +352,7 @@ fn failed_final_payout_rolls_back_every_trade_effect() {
 
     // Sealed state stays usable; once fixed, a fresh submission settles.
     w.quote.admin.set_authorized(&w.seller, &true);
-    let receipt = w.ef.settle(&key, &6, &7_760_000_000);
+    let receipt = w.ef.settle(&key, &800, &6, &7_760_000_000);
     assert_eq!(receipt.plan, plan);
     assert_eq!(w.quote_bal(&w.seller), 7_760_000_000);
 }
@@ -364,9 +390,53 @@ fn ttl_is_extended_on_creation_and_mutation() {
 }
 
 #[test]
-#[should_panic(expected = "Error(Contract, #1)")]
-fn constructor_rejects_identical_tokens() {
+fn an_order_outlives_its_longest_window_on_any_network() {
+    // A network that gives new entries a little less than the longest window.
+    let w = World::new();
+    w.env
+        .ledger()
+        .with_mut(|l| l.min_persistent_entry_ttl = 86_000);
+    let key = w.open(1, 1_000, FLOOR);
+    let ttl = w.env.as_contract(&w.id, || {
+        let store = w.env.storage().persistent();
+        store.get_ttl(&DataKey::Order(key.clone()))
+    });
+    assert_eq!(ttl, 120_960);
+}
+
+/// A token with six decimals.
+#[contract]
+struct SixDecimals;
+
+#[contractimpl]
+impl SixDecimals {
+    pub fn decimals(_env: Env) -> u32 {
+        6
+    }
+}
+
+#[test]
+fn constructor_accepts_only_two_different_seven_decimal_tokens() {
     let env = test_env();
-    let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
-    env.register(ExitFloor, (sac.address(), sac.address()));
+    let asset = || {
+        let contract = env.register_stellar_asset_contract_v2(Address::generate(&env));
+        contract.address()
+    };
+    let (base, quote, six) = (asset(), asset(), env.register(SixDecimals, ()));
+    let me = Address::generate(&env);
+    let works = |base: &Address, quote: &Address| {
+        let args = (base.clone(), quote.clone());
+        let register = || env.register_at(&me, ExitFloor, args);
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(register)).is_ok()
+    };
+    for (bad_base, bad_quote) in [
+        (&base, &base),
+        (&me, &quote),
+        (&base, &me),
+        (&six, &quote),
+        (&base, &six),
+    ] {
+        assert!(!works(bad_base, bad_quote));
+    }
+    assert!(works(&base, &quote));
 }

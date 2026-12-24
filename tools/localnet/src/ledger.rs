@@ -45,6 +45,8 @@ pub struct Receipt {
 
 pub struct Ledger {
     pub sequence: u32,
+    /// Seconds that skipped ledgers would have taken.
+    pub skipped: u64,
     pub entries: Entries,
     pub receipts: BTreeMap<[u8; 32], Receipt>,
     // Validators keep live contracts compiled, so calls do not pay to parse them.
@@ -136,10 +138,17 @@ impl Ledger {
         let modules = ModuleCache::new(&Host::default()).map_err(|e| anyhow!("{e:?}"))?;
         Ok(Self {
             sequence: 1_000,
+            skipped: 0,
             entries: BTreeMap::new(),
             receipts: BTreeMap::new(),
             modules,
         })
+    }
+
+    /// The time that contracts see. Whether a transaction came too late is still a question
+    /// for the wall clock, because that is the one its sender looked at.
+    pub fn clock(&self) -> u64 {
+        now() + self.skipped
     }
 
     fn info(&self) -> LedgerInfo {
@@ -147,7 +156,7 @@ impl Ledger {
         LedgerInfo {
             protocol_version: PROTOCOL,
             sequence_number: self.sequence,
-            timestamp: now(),
+            timestamp: self.clock(),
             network_id: sha256(PASSPHRASE.as_bytes()),
             base_reserve: BASE_RESERVE as u32,
             min_temp_entry_ttl: config.min_temp_entry_ttl,
@@ -296,7 +305,7 @@ impl Ledger {
         let results = results.try_into()?;
         let receipt = Receipt {
             ledger: self.sequence,
-            close_time: now(),
+            close_time: self.clock(),
             ok,
             result: TransactionResult {
                 fee_charged: fee,
@@ -449,10 +458,19 @@ impl Ledger {
         let Some(flags) = self.account(&issuer(&asset)?).map(|a| a.flags) else {
             return Ok(ChangeTrustResult::NoIssuer);
         };
-        ensure!(op.limit > 0, "removing trustlines is not supported");
         if let Some(existing) = self.trustline(from, &line) {
+            if op.limit < existing.balance {
+                return Ok(ChangeTrustResult::InvalidLimit);
+            }
             existing.limit = op.limit;
+            if op.limit == 0 {
+                self.entries.remove(&trust_key(from, &line));
+                self.account(from).expect("exists").num_sub_entries -= 1;
+            }
             return Ok(ChangeTrustResult::Success);
+        }
+        if op.limit <= 0 {
+            return Ok(ChangeTrustResult::InvalidLimit);
         }
         if self.spendable(from) < BASE_RESERVE {
             return Ok(ChangeTrustResult::LowReserve);

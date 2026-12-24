@@ -1,12 +1,11 @@
-// Only the treasury_example book is supported. Bids are already sorted by price.
+// The book of the examples, what an order can still sell, and how amounts are written.
+export const slots = ['a', 'b', 'c'];
 export const bids = [
   {slot: 'A', cap: 600, price: 9900000n},
   {slot: 'B', cap: 400, price: 9800000n},
   {slot: 'C', cap: 600, price: 9600000n},
 ];
 export const floorPrice = 9700000n;
-export const holding = 1000;
-export const exclusions = [6, 5, 3];
 
 export function money(atoms) {
   const digits = atoms.toString().padStart(8, '0');
@@ -18,35 +17,25 @@ export function money(atoms) {
 // Two decimals are enough to read. The ledger keeps all seven.
 export const short = atoms => money(BigInt(atoms) - BigInt(atoms) % 100000n);
 
-export function route(qty, mask) {
-  if (!Number.isInteger(qty) || qty < 1 || qty > holding) throw new RangeError('Invalid size');
-  if (mask !== 7 && !exclusions.includes(mask)) throw new RangeError('Unsupported buyer set');
-  const units = [], refunds = [];
-  let left = qty, total = 0n;
-  for (const [i, bid] of bids.entries()) {
-    const amount = (mask & (1 << i)) ? Math.min(left, bid.cap) : 0;
-    units.push(amount);
-    total += BigInt(amount) * bid.price;
-    refunds.push(BigInt(bid.cap - amount) * bid.price);
-    left -= amount;
+// The most that the approved buyers can take of a sealed order, and what they pay for it.
+// `order` is what the contract returns. The rule is the contract's own: the best price first,
+// and the floor is an average over all sales of the order.
+export function sellable({terms, seal, book}, approved) {
+  const lots = slots.map(slot => {
+    const {cap, px_atoms: price, remaining_atoms: cash} = book[slot][1];
+    return {slot, price, left: cash / price, sold: BigInt(cap) - cash / price};
+  });
+  const sold = lots.reduce((sum, lot) => sum + lot.sold, 0n);
+  const paid = lots.reduce((sum, lot) => sum + lot.sold * lot.price, 0n);
+  const open = lots.filter(lot => approved[lot.slot]).sort((x, y) => Number(y.price - x.price));
+  for (let size = BigInt(seal[1].qty) - sold; size > 0n; size--) {
+    let need = size, total = 0n;
+    for (const {left, price} of open) {
+      const take = left < need ? left : need;
+      need -= take;
+      total += take * price;
+    }
+    if (!need && total >= (sold + size) * terms.floor_atoms - paid) return {size, total};
   }
-  if (left) throw new RangeError('Insufficient bids');
-  return {units, total, refunds};
+  return {size: 0n, total: 0n};
 }
-
-export function quote(qty) {
-  const worst = exclusions.map(m => route(qty, m).total).reduce((a,b) => a < b ? a : b);
-  const floor = BigInt(qty) * floorPrice;
-  return {worst, floor, safe: worst >= floor};
-}
-
-function findLimit() {
-  let low = 0, high = holding;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (quote(mid).safe) low = mid;
-    else high = mid - 1;
-  }
-  return low;
-}
-export const maxQuantity = findLimit();

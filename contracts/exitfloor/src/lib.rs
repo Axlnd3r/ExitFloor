@@ -1,5 +1,5 @@
 //! ExitFloor: size a permissioned-asset sale against the loss of any one
-//! funded buyer, then settle the exact sealed size atomically or not at all.
+//! funded buyer, then sell up to that size, each sale atomically or not at all.
 //!
 //! Normative spec: `BLUEPRINT.md`. Pricing lives in the pure [`math`] module.
 #![no_std]
@@ -30,8 +30,9 @@ use events::{
 };
 use math::{Lot, MASK_ALL, MAX_PX, MAX_QTY};
 
-/// Longest allowed order window at opening, in seconds.
-pub const MAX_WINDOW_SECS: u64 = 3_600;
+/// Longest allowed order window at opening, in seconds. Five days outlast the longest wait we
+/// measured at a tokenized fund, 92 hours around a holiday weekend.
+pub const MAX_WINDOW_SECS: u64 = 432_000;
 /// Both SACs must report seven decimals.
 const DECIMALS: u32 = 7;
 const SLOTS: [u32; 3] = [0, 1, 2];
@@ -217,7 +218,8 @@ impl ExitFloor {
         })
     }
 
-    /// Seller records an exact size no larger than the one-exclusion bound.
+    /// Seller locks a size no larger than the one-exclusion bound. The seller need not hold
+    /// the asset yet. Every sale checks that.
     pub fn seal(env: Env, key: OrderKey, qty: u32) -> Result<Seal, Error> {
         key.seller.require_auth();
         let mut order = storage::load(&env, &key)?;
@@ -234,7 +236,6 @@ impl ExitFloor {
         if qty > q_max {
             return Err(Error::UnsafeSize);
         }
-        require_inventory(&env, &pair, &key.seller, qty)?;
         let floor_total = arith(math::cost(qty, order.terms.floor_atoms))?;
         let worst_atoms = arith(math::worst(&lots, qty))?.ok_or(Error::UnsafeSize)?;
         if worst_atoms < floor_total {
@@ -265,29 +266,32 @@ impl ExitFloor {
         Ok(seal)
     }
 
-    /// The concrete plan the live route would execute now. Reserves nothing.
-    pub fn preview(env: Env, key: OrderKey) -> Result<Plan, Error> {
+    /// The plan that a sale of `qty` units would execute now, among those buyers in `mask` who
+    /// are approved. Reserves nothing.
+    pub fn preview(env: Env, key: OrderKey, qty: u32, mask: u32) -> Result<Plan, Error> {
         let order = storage::load(&env, &key)?;
         let pair = storage::pair(&env);
-        resolve(&env, &pair, &key, &order)
+        Ok(resolve(&env, &pair, &key, &order, qty, mask)?.plan)
     }
 
-    /// Execute the sealed size along the live route the seller signed.
+    /// Sell `qty` units of the locked size to the buyers in `expected_mask`, who must all be
+    /// approved. The seller may leave one out, such as a buyer whose account has no room for
+    /// the asset. What is left of the size stays locked for the next sale.
     pub fn settle(
         env: Env,
         key: OrderKey,
+        qty: u32,
         expected_mask: u32,
         min_out_atoms: i128,
     ) -> Result<Receipt, Error> {
         key.seller.require_auth();
         let mut order = storage::load(&env, &key)?;
         let pair = storage::pair(&env);
-        let plan = resolve(&env, &pair, &key, &order)?;
+        let Route { plan, least, left } = resolve(&env, &pair, &key, &order, qty, expected_mask)?;
         if expected_mask != plan.mask {
             return Err(Error::RouteChanged);
         }
-        let floor_total = order.seal().ok_or(Error::WrongPhase)?.floor_total;
-        if min_out_atoms < floor_total || min_out_atoms > plan.out_atoms {
+        if min_out_atoms < least || min_out_atoms > plan.out_atoms {
             return Err(Error::BadMinimum);
         }
 
@@ -323,7 +327,9 @@ impl ExitFloor {
             settled_at: env.ledger().timestamp(),
         };
         order.receipt = ReceiptRecord::Present(receipt.clone());
-        order.phase = Phase::Settled;
+        if left == 0 {
+            order.phase = Phase::Settled;
+        }
         storage::save(&env, &key, &order);
 
         // Interactions: base from seller to each positive fill in A/B/C order,
@@ -357,6 +363,7 @@ impl ExitFloor {
             mask: plan.mask,
             fills: plan.fills,
             out_atoms: plan.out_atoms,
+            left,
             settled_at: receipt.settled_at,
         }
         .publish(&env);
@@ -508,33 +515,52 @@ fn check_parties(env: &Env, seller: &Address, buyers: &Buyers) -> Result<(), Err
     Ok(())
 }
 
-/// The three bids as pricing lots, requiring every slot funded in full.
-fn full_lots(order: &Order) -> Result<[Lot; 3], Error> {
-    let mut lots = [Lot { cap: 0, px: 0 }; 3];
+/// The three funded bids, less what the order has sold to them so far.
+struct Open {
+    lots: [Lot; 3],
+    sold: u32,
+    paid: i128,
+}
+
+fn open_book(order: &Order) -> Result<Open, Error> {
+    let mut open = Open {
+        lots: [Lot { cap: 0, px: 0 }; 3],
+        sold: 0,
+        paid: 0,
+    };
     for slot in SLOTS {
         let bid = order
             .book
             .get(slot)
             .and_then(Slot::bid)
             .ok_or(Error::Incomplete)?;
-        if bid.remaining_atoms != arith(math::cost(bid.cap, bid.px_atoms))? {
-            return Err(Error::Incomplete);
-        }
-        lots[slot as usize] = Lot {
-            cap: bid.cap,
+        // A bid only ever spends whole units at its own price, so this division is exact.
+        let cap = bid
+            .remaining_atoms
+            .checked_div(bid.px_atoms)
+            .and_then(|units| u32::try_from(units).ok())
+            .ok_or(Error::Arithmetic)?;
+        let units = bid.cap.checked_sub(cap).ok_or(Error::Arithmetic)?;
+        open.lots[slot as usize] = Lot {
+            cap,
             px: bid.px_atoms,
         };
+        open.sold = open.sold.checked_add(units).ok_or(Error::Arithmetic)?;
+        open.paid = arith(math::cost(units, bid.px_atoms))?
+            .checked_add(open.paid)
+            .ok_or(Error::Arithmetic)?;
     }
-    Ok(lots)
+    Ok(open)
 }
 
-/// Live base eligibility of the three registered buyers as a slot mask.
+/// Live base eligibility of the three registered buyers as a slot mask. The question fails
+/// for a buyer whose trustline is gone. That buyer is lost, and the others are not affected.
 fn live_mask(env: &Env, pair: &Pair, buyers: &Buyers) -> u32 {
     let sac = StellarAssetClient::new(env, &pair.base);
     let mut mask = 0;
     for slot in SLOTS {
         if let Some(buyer) = buyers.get(slot) {
-            if sac.authorized(buyer) {
+            if sac.try_authorized(buyer) == Ok(Ok(true)) {
                 mask |= 1 << slot;
             }
         }
@@ -556,7 +582,7 @@ fn sealable_lots(env: &Env, pair: &Pair, key: &OrderKey, order: &Order) -> Resul
         return Err(Error::WrongPhase);
     }
     require_live(env, order)?;
-    let lots = full_lots(order)?;
+    let lots = open_book(order)?.lots;
     check_reserves(env, pair)?;
     if !StellarAssetClient::new(env, &pair.base).authorized(&key.seller) {
         return Err(Error::Ineligible);
@@ -567,30 +593,55 @@ fn sealable_lots(env: &Env, pair: &Pair, key: &OrderKey, order: &Order) -> Resul
     Ok(lots)
 }
 
+/// What a sale would do now.
+struct Route {
+    plan: Plan,
+    /// The least it has to bring. The floor is an average over all sales of the order.
+    least: i128,
+    /// Units that stay locked afterwards.
+    left: u32,
+}
+
 /// Shared resolver of `preview` and `settle` (BLUEPRINT §6.4).
-fn resolve(env: &Env, pair: &Pair, key: &OrderKey, order: &Order) -> Result<Plan, Error> {
+fn resolve(
+    env: &Env,
+    pair: &Pair,
+    key: &OrderKey,
+    order: &Order,
+    qty: u32,
+    among: u32,
+) -> Result<Route, Error> {
     if order.phase != Phase::Sealed {
         return Err(Error::WrongPhase);
     }
     require_live(env, order)?;
-    let seal = order.seal().ok_or(Error::WrongPhase)?;
+    let size = order.seal().ok_or(Error::WrongPhase)?.qty;
     check_reserves(env, pair)?;
-    let lots = full_lots(order)?;
+    let open = open_book(order)?;
+    let left = size
+        .checked_sub(open.sold)
+        .and_then(|left| left.checked_sub(qty))
+        .filter(|_| qty > 0)
+        .ok_or(Error::BadQty)?;
     if !StellarAssetClient::new(env, &pair.base).authorized(&key.seller) {
         return Err(Error::Ineligible);
     }
-    require_inventory(env, pair, &key.seller, seal.qty)?;
-    let mask = live_mask(env, pair, &order.terms.buyers);
-    if !math::is_live_mask(mask) {
+    require_inventory(env, pair, &key.seller, qty)?;
+    let mask = live_mask(env, pair, &order.terms.buyers) & among;
+    let alloc = arith(math::best_fill(&open.lots, mask, qty))?.ok_or(Error::NoCoverage)?;
+    let least = arith(math::cost(size - left, order.terms.floor_atoms))?
+        .checked_sub(open.paid)
+        .ok_or(Error::Arithmetic)?;
+    if alloc.total < least {
         return Err(Error::NoCoverage);
     }
-    let alloc = arith(math::best_fill(&lots, mask, seal.qty))?.ok_or(Error::NoCoverage)?;
-    if alloc.total < seal.floor_total {
-        return Err(Error::NoCoverage);
-    }
-    Ok(Plan {
-        mask,
-        fills: Fills::from_array(alloc.fills),
-        out_atoms: alloc.total,
+    Ok(Route {
+        plan: Plan {
+            mask,
+            fills: Fills::from_array(alloc.fills),
+            out_atoms: alloc.total,
+        },
+        least,
+        left,
     })
 }

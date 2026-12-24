@@ -49,11 +49,6 @@ pub fn base_atoms(qty: u32) -> Result<i128, Overflow> {
     cost(qty, SCALE)
 }
 
-/// Whether a mask is a valid settlement route (all active or one exclusion).
-pub fn is_live_mask(mask: u32) -> bool {
-    mask == MASK_ALL || EXCLUSIONS.contains(&mask)
-}
-
 /// Slot indexes by descending price, then ascending slot.
 pub fn rank(lots: &[Lot; 3]) -> [usize; 3] {
     let mut order = [0usize, 1, 2];
@@ -84,11 +79,7 @@ pub fn best_fill(lots: &[Lot; 3], mask: u32, q: u32) -> Result<Option<Alloc>, Ov
         if mask & (1u32 << slot) == 0 {
             continue;
         }
-        let take = if lots[slot].cap < need {
-            lots[slot].cap
-        } else {
-            need
-        };
+        let take = lots[slot].cap.min(need);
         fills[slot] = take;
         total = total
             .checked_add(cost(take, lots[slot].px)?)
@@ -249,6 +240,56 @@ mod tests {
             }
         }
         best
+    }
+
+    /// However a safe size is split into sales, and whichever single buyer is missing at each
+    /// of them, every sale can be filled and all sales together meet the floor. That holds even
+    /// if sales to one lone buyer come in between, as long as those meet the floor themselves.
+    #[test]
+    fn exhaustive_sale_sequences_never_miss_the_floor() {
+        let mut sales = 0u64;
+        for book in 0..1_728u32 {
+            let digit = |place: u32, base: u32| book / place % base + 1;
+            let caps = [digit(1, 3), digit(3, 3), digit(9, 3)];
+            let px = [digit(27, 4), digit(108, 4), digit(432, 4)].map(i128::from);
+            let lots: [Lot; 3] = core::array::from_fn(|i| Lot {
+                cap: caps[i],
+                px: px[i],
+            });
+            for floor in 1..=4i128 {
+                let size = q_max(&lots, caps.iter().sum(), floor).unwrap();
+                // Walk through every reachable state, given as the units sold to each buyer.
+                let mut seen = [false; 64];
+                let mut open = std::vec![[0u32; 3]];
+                while let Some(sold) = open.pop() {
+                    let id = (sold[0] + 4 * sold[1] + 16 * sold[2]) as usize;
+                    if core::mem::replace(&mut seen[id], true) {
+                        continue;
+                    }
+                    let done: u32 = sold.iter().sum();
+                    let paid: i128 = (0..3).map(|i| i128::from(sold[i]) * px[i]).sum();
+                    let left: [Lot; 3] = core::array::from_fn(|i| Lot {
+                        cap: caps[i] - sold[i],
+                        px: px[i],
+                    });
+                    for qty in 1..=size - done {
+                        for mask in 1..=MASK_ALL {
+                            let fill = best_fill(&left, mask, qty).unwrap();
+                            let least = i128::from(done + qty) * floor - paid;
+                            let meets = fill.is_some_and(|fill| fill.total >= least);
+                            if mask.count_ones() > 1 {
+                                assert!(meets, "{lots:?} {floor} {sold:?} {qty} {mask}");
+                                sales += 1;
+                            }
+                            if let Some(Alloc { fills, .. }) = fill.filter(|_| meets) {
+                                open.push(core::array::from_fn(|i| sold[i] + fills[i]));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(sales, 320_224);
     }
 
     #[test]

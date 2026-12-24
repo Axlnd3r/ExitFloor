@@ -4,13 +4,19 @@ import {Account, Asset, Keypair, Networks, Operation, TransactionBuilder, hash, 
   xdr} from '@stellar/stellar-sdk/base';
 import {Server, assembleTransaction} from '@stellar/stellar-sdk/rpc';
 
-export const FRIENDBOT='https://friendbot.stellar.org/';
 export const networkPassphrase=Networks.TESTNET;
-export const server=new Server('https://soroban-testnet.stellar.org',{timeout:15000});
 export const FEE='10000';
 const PATIENCE=20;
 
 export const digest=bytes=>[...hash(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+
+// The public testnet, or tools/localnet at the address `local`. That one closes ledgers on
+// request, so nobody has to wait for them.
+export function network(local){
+  if(!local) return {rpc:new Server('https://soroban-testnet.stellar.org',{timeout:15000}),friendbot:'https://friendbot.stellar.org/'};
+  const skip=count=>fetch(local,{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'skipLedgers',params:{count}})});
+  return {rpc:new Server(local,{allowHttp:true}),friendbot:local+'/',pause:10,skip,tick:left=>skip(Math.min(left,50))};
+}
 
 // One lost answer must not end a run of twenty minutes. Every call here may be repeated:
 // reads change nothing, and a signed transaction can enter the ledger only once.
@@ -43,15 +49,17 @@ export async function broadcast(rpc,signed,onHash=()=>{},tries=40,pause=1500){
 }
 
 export class Sandbox{
-  constructor({rpc,friendbot=FRIENDBOT,roles,onStep=()=>{},pause=1500}){
-    Object.assign(this,{rpc:steady(rpc,pause),friendbot,onStep,pause});
+  constructor({rpc,friendbot,roles,onStep=()=>{},pause=1500}){
+    Object.assign(this,{rpc:steady(rpc,pause),friendbot,roles,onStep,pause});
     this.keys=Object.fromEntries(roles.map(role=>[role,Keypair.random()]));
-    this.base=new Asset('tBILL',this.id('issuer'));
-    this.quote=new Asset('tUSD',this.id('cash'));
     this.accounts={};
     this.ledger=0;
   }
   id(role){return this.keys[role].publicKey()}
+  assets(issuer,cash){
+    this.base=new Asset('tBILL',issuer);
+    this.quote=new Asset('tUSD',cash);
+  }
 
   async step(name,title,work){
     const report=(state,extra)=>this.onStep({name,title,state,...extra});
@@ -133,12 +141,12 @@ export class Sandbox{
     if(entries[0]?.liveUntilLedgerSeq>latestLedger) return;
     return (await this.deploy(Operation.uploadContractWasm({wasm:code}),role,()=>{})).hash;
   }
-  async fund(){
-    await this.step('fund','Create throwaway accounts',async()=>{
-      const reply=await fetch(`${this.friendbot}?addr=${this.id('issuer')}`,{signal:AbortSignal.timeout(30000)});
+  // One account gets test money from Friendbot and creates the others.
+  async fund(role){
+    await this.step(`fund-${role}`,'Create throwaway accounts',async()=>{
+      const reply=await fetch(`${this.friendbot}?addr=${this.id(role)}`,{signal:AbortSignal.timeout(30000)});
       if(!reply.ok) throw Error('Friendbot did not fund the account. Wait a minute and try again.');
-      return {note:`Friendbot paid the fees. ${this.count()} new accounts, keys held only here.`};
+      return {note:`Friendbot paid the fees. ${this.roles.length} new accounts, and no key is stored.`};
     });
   }
-  count(){return ['Six','Seven','Eight','Nine'][Object.keys(this.keys).length-6]}
 }

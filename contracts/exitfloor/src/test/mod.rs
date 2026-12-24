@@ -5,6 +5,7 @@ extern crate std;
 mod auth;
 mod flow;
 mod lifecycle;
+mod standing;
 mod vectors;
 
 use soroban_sdk::{
@@ -17,7 +18,7 @@ use crate::{math::SCALE, Buyers, ExitFloor, ExitFloorClient, OrderKey, Terms};
 
 /// Ledger time at the start of every test, in Unix seconds.
 pub const T0: u64 = 1_765_800_000;
-/// Order window used by the fixture (inside the 3,600 s limit).
+/// Order window used by the fixture.
 pub const WINDOW: u64 = 1_800;
 pub const DEADLINE: u64 = T0 + WINDOW;
 

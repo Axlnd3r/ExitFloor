@@ -1,4 +1,4 @@
-use crate::ledger::{now, Ledger, PASSPHRASE, PROTOCOL};
+use crate::ledger::{Ledger, PASSPHRASE, PROTOCOL};
 use anyhow::{anyhow, bail, Result};
 use serde_json::{json, Value};
 use soroban_env_host::xdr::*;
@@ -60,7 +60,7 @@ fn call(ledger: &mut Ledger, method: &str, params: &Value) -> Result<Value> {
     match method {
         "getNetwork" => Ok(json!({"passphrase": PASSPHRASE, "protocolVersion": PROTOCOL})),
         "getLatestLedger" => Ok(json!({"id": hex(&[0; 32]), "protocolVersion": PROTOCOL,
-            "sequence": ledger.sequence, "closeTime": now().to_string(),
+            "sequence": ledger.sequence, "closeTime": ledger.clock().to_string(),
             "headerXdr": b64(&header(ledger.sequence))?, "metadataXdr": b64(&close_meta(ledger.sequence))?})),
         "getLedgerEntries" => {
             let mut found = vec![];
@@ -84,7 +84,7 @@ fn call(ledger: &mut Ledger, method: &str, params: &Value) -> Result<Value> {
                 TransactionEnvelope::from_xdr_base64(text(params, "transaction")?, Limits::none())?;
             let sent = ledger.submit(envelope);
             let base = json!({"latestLedger": ledger.sequence,
-                "latestLedgerCloseTime": now().to_string()});
+                "latestLedgerCloseTime": ledger.clock().to_string()});
             let mut reply = base;
             match sent {
                 Ok(hash) => {
@@ -106,6 +106,7 @@ fn call(ledger: &mut Ledger, method: &str, params: &Value) -> Result<Value> {
                 .and_then(|n| u32::try_from(n).ok())
                 .ok_or_else(|| anyhow!("missing count"))?;
             ledger.sequence += count;
+            ledger.skipped += 5 * u64::from(count);
             Ok(json!({"sequence": ledger.sequence}))
         }
         "getTransaction" => transaction(ledger, text(params, "hash")?),
@@ -143,7 +144,7 @@ fn simulate(ledger: &Ledger, encoded: &str) -> Result<Value> {
 }
 
 fn transaction(ledger: &Ledger, hash: &str) -> Result<Value> {
-    let base = json!({"latestLedger": ledger.sequence, "latestLedgerCloseTime": now().to_string(),
+    let base = json!({"latestLedger": ledger.sequence, "latestLedgerCloseTime": ledger.clock().to_string(),
         "oldestLedger": 1, "oldestLedgerCloseTime": "0", "txHash": hash});
     let found = ledger.receipts.iter().find(|(h, _)| hex(*h) == hash);
     let mut reply = base;

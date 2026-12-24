@@ -36,7 +36,7 @@ fn sealed_without_a(w: &World) -> OrderKey {
 fn settle_tree_is_seller_root_with_two_exact_base_debits() {
     let w = World::new();
     let key = sealed_without_a(&w);
-    w.ef.settle(&key, &6, &7_760_000_000);
+    w.ef.settle(&key, &800, &6, &7_760_000_000);
     // Only the seller signs. No maker signature at execution. The escrow
     // payout is a direct contract-authorized call and is not in the tree.
     assert_eq!(
@@ -47,7 +47,7 @@ fn settle_tree_is_seller_root_with_two_exact_base_debits() {
                 function: AuthorizedFunction::Contract((
                     w.id.clone(),
                     Symbol::new(&w.env, "settle"),
-                    (key.clone(), 6u32, 7_760_000_000i128).into_val(&w.env),
+                    (key.clone(), 800u32, 6u32, 7_760_000_000i128).into_val(&w.env),
                 )),
                 sub_invocations: vec![
                     transfer(&w, &w.base.id, &w.seller, &w.buyers[1], 4_000_000_000),
@@ -62,7 +62,7 @@ fn settle_tree_is_seller_root_with_two_exact_base_debits() {
 fn settle_fails_without_either_seller_debit() {
     let w = World::new();
     let key = sealed_without_a(&w);
-    let args: SorobanVec<Val> = (key.clone(), 6u32, 7_760_000_000i128).into_val(&w.env);
+    let args: SorobanVec<Val> = (key.clone(), 800u32, 6u32, 7_760_000_000i128).into_val(&w.env);
     let to_b = MockAuthInvoke {
         contract: &w.base.id,
         fn_name: "transfer",
@@ -86,7 +86,7 @@ fn settle_fails_without_either_seller_debit() {
                     sub_invokes: &partial,
                 },
             }])
-            .try_settle(&key, &6, &7_760_000_000);
+            .try_settle(&key, &800, &6, &7_760_000_000);
         assert!(r.is_err(), "settle must fail with a partial tree");
         assert_eq!(w.ef.order(&key).unwrap().phase, Phase::Sealed);
         assert_eq!(w.base_bal(&w.seller), 1_000 * SCALE);
@@ -102,7 +102,7 @@ fn settle_fails_without_either_seller_debit() {
                 sub_invokes: &full,
             },
         }])
-        .try_settle(&key, &6, &7_760_000_000);
+        .try_settle(&key, &800, &6, &7_760_000_000);
     assert!(r.is_ok(), "exact tree must succeed: {r:?}");
 }
 
@@ -132,11 +132,11 @@ fn settle_signature_binds_mask_and_minimum() {
             invoke: &MockAuthInvoke {
                 contract: &w.id,
                 fn_name: "settle",
-                args: (key.clone(), 7u32, 7_900_000_000i128).into_val(&w.env),
+                args: (key.clone(), 800u32, 7u32, 7_900_000_000i128).into_val(&w.env),
                 sub_invokes: &sub,
             },
         }])
-        .try_settle(&key, &7, &7_800_000_000);
+        .try_settle(&key, &800, &7, &7_800_000_000);
     assert!(r.is_err());
     assert_eq!(w.ef.order(&key).unwrap().phase, Phase::Sealed);
 }

@@ -66,7 +66,7 @@ pub enum SealRecord {
     Present(Seal),
 }
 
-/// `Option<Receipt>` in the blueprint.
+/// `Option<Receipt>` in the blueprint: the latest sale.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ReceiptRecord {

@@ -170,8 +170,8 @@ fn vectors_match_contract_settlements() {
                 },
                 out_atoms: out,
             };
-            assert_eq!(w.ef.preview(&key), plan, "{} mask {mask}", b.name);
-            assert_eq!(w.ef.settle(&key, &mask, &out).plan, plan);
+            assert_eq!(w.ef.preview(&key, &qty, &7), plan, "{} mask {mask}", b.name);
+            assert_eq!(w.ef.settle(&key, &qty, &mask, &out).plan, plan);
             assert_eq!(w.quote_bal(&w.seller), out);
             for (buyer, fill) in w.buyers.iter().zip(&f) {
                 assert_eq!(w.base_bal(buyer), i128::from(*fill) * SCALE);

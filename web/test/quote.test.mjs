@@ -1,44 +1,50 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {quote, route, maxQuantity, money} from '../src/quote.mjs';
+import {bids, floorPrice, money, sellable, short, slots} from '../src/quote.mjs';
 
 const {books} = JSON.parse(readFileSync(new URL('../../spec/vectors.json', import.meta.url)));
-const gold = books.find(book => book.name === 'treasury_example').expect;
+const mask = bits => Object.fromEntries(slots.map((slot, i) => [slot, Boolean(bits & (1 << i))]));
+// The way the contract returns an order. `sold` is what each buyer has bought so far.
+const order = (book, qty, sold = [0, 0, 0]) => ({
+  terms: {floor_atoms: BigInt(book.floor_atoms)},
+  seal: ['Present', {qty}],
+  book: Object.fromEntries(book.bids.map(({cap, px_atoms}, i) => [slots[i], ['Funded',
+    {cap, px_atoms: BigInt(px_atoms), remaining_atoms: BigInt(cap - sold[i]) * BigInt(px_atoms)}]])),
+});
+const gold = books.find(book => book.name === 'treasury_example');
 
-test('the seal boundary uses every one-buyer exclusion', () => {
-  assert.equal(maxQuantity, gold.q_max);
-  for (const item of gold.boundary) {
-    const q = quote(item.qty);
-    assert.equal(q.safe, item.passes);
-    assert.equal(q.worst, BigInt(item.worst_atoms));
-    assert.equal(q.floor, BigInt(item.required_atoms));
-  }
-  assert.equal(money(quote(801).floor - quote(801).worst), '0.01');
+test('the example book of the site is the golden one', () => {
+  assert.deepEqual(bids.map(({slot, cap, price}) => [slot, cap, String(price)]),
+    gold.bids.map(({slot, cap, px_atoms}) => [slot, cap, px_atoms]));
+  assert.equal(String(floorPrice), gold.floor_atoms);
 });
 
-test('all four settlement plans reproduce the contract fixture', () => {
-  for (const plan of gold.settlements) {
-    const result = route(800, plan.mask);
-    assert.deepEqual(result.units, plan.fills);
-    assert.deepEqual(result.refunds, plan.refunds.map(BigInt));
-    assert.equal(result.total, BigInt(plan.out_atoms));
-  }
-});
-
-test('invalid quantities and unsupported masks cannot produce a quote', () => {
-  for (const value of [null, 0, 12.4, -10, NaN, 1001, Infinity]) assert.throws(() => quote(value));
-  for (const mask of [0, 1, 2, 4, 8]) assert.throws(() => route(800, mask));
-});
-
-test('every allowed size reconciles the asset and the pre-funded cash', () => {
-  for (let qty = 1; qty <= 1000; qty++) {
-    assert.equal(quote(qty).safe, qty <= 800);
-    for (const mask of [7,6,5,3]) {
-      const r = route(qty, mask);
-      assert.equal(r.units.reduce((a,b) => a + b), qty);
-      assert.equal(r.refunds.reduce((a,b) => a + b) + r.total, 15620000000n);
-      assert.ok(r.refunds.every(v => v >= 0n));
+test('a locked order can be sold in full in every golden case', () => {
+  let cases = 0;
+  for (const book of books) {
+    for (const {qty, mask: bits, out_atoms} of book.expect.settlements) {
+      if (qty > book.expect.q_max) continue;
+      assert.deepEqual(sellable(order(book, qty), mask(bits)), {size: BigInt(qty), total: BigInt(out_atoms)});
+      cases++;
     }
   }
+  assert.ok(cases >= 8, String(cases));
+});
+
+test('what is left counts, and so does what earlier sales brought above the floor', () => {
+  // C alone pays less than the floor, so it can only use up what the others paid above it.
+  assert.equal(sellable(order(gold, 800), mask(4)).size, 0n);
+  assert.equal(sellable(order(gold, 800, [600, 0, 0]), mask(4)).size, 200n);
+  assert.equal(sellable(order(gold, 800, [10, 0, 0]), mask(4)).size, 20n);
+  // A alone pays more, but only has the cash for 600.
+  assert.equal(sellable(order(gold, 800), mask(1)).size, 600n);
+  assert.equal(sellable(order(gold, 800), mask(0)).size, 0n);
+  assert.equal(sellable(order(gold, 800, [600, 200, 0]), mask(7)).size, 0n);
+});
+
+test('amounts are written exactly or cut to two decimals', () => {
+  assert.equal(money(9864005019n), '986.4005019');
+  assert.equal(short(9864005019n), '986.40');
+  assert.equal(money(12345678900000n), '1,234,567.89');
 });

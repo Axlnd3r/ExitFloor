@@ -55,6 +55,8 @@ pub struct SettledEvent {
     pub mask: u32,
     pub fills: Fills,
     pub out_atoms: i128,
+    /// Units still locked for later sales.
+    pub left: u32,
     pub settled_at: u64,
 }
 
