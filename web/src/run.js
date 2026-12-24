@@ -35,7 +35,11 @@ const minutes=seconds=>`${Math.floor(seconds/60)}:${String(seconds%60).padStart(
 
 function show({name,title,state,note,hash,at}){
   let item=list.querySelector(`[data-step="${name}"]`);
+  let follow=false;
   if(!item){
+    // Keep the newest step in view, unless the visitor has scrolled away from the list.
+    const last=(list.lastElementChild ?? list).getBoundingClientRect();
+    follow=last.bottom>0 && last.top<innerHeight;
     if(parts[name]) list.append(element('li',parts[name],'part'));
     item=element('li');
     item.dataset.step=name;
@@ -49,6 +53,8 @@ function show({name,title,state,note,hash,at}){
   const known=item.dataset.hash;
   item.lastElementChild.replaceChildren(...(known?[link(known.slice(0,8)+'…',explorer('tx',known))]:[]),
     ...(at===undefined?[]:[element('small',minutes(at))]));
+  if(follow && item.getBoundingClientRect().bottom>innerHeight-90)
+    item.scrollIntoView({block:'center',behavior:calm.matches?'auto':'smooth'});
 }
 function finish({hash,refused,ledger,repaid,received,gain,surplus,size}){
   const line=(...parts)=>{const p=element('p');p.append(...parts);return p};
@@ -58,6 +64,8 @@ function finish({hash,refused,ledger,repaid,received,gain,surplus,size}){
     line(link(`Ledger ${ledger.toLocaleString('en-US')}`,explorer('tx',hash)),
       `: Outro sold ${size} tBILL for ${short(received)} tUSD and repaid ${short(repaid)} to the pool. The liquidator started with nothing and kept ${short(gain)}. The borrower got ${short(surplus)} tBILL back.`));
   outcome.hidden=false;
+  const {top,bottom}=outcome.getBoundingClientRect();
+  if(top<innerHeight+200 && bottom>innerHeight) outcome.scrollIntoView({block:'end',behavior:calm.matches?'auto':'smooth'});
 }
 function begin(){
   buttons.forEach(b=>{b.disabled=true});
