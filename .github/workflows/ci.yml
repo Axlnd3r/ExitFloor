@@ -33,9 +33,17 @@ jobs:
       - name: The site ships exactly these contracts
         run: |
           for file in web/wasm/*.wasm; do
-            cmp "$file" "target/wasm32v1-none/release/$(basename "$file")"
-            echo "\`$(basename "$file")\` \`$(sha256sum "$file" | cut -d' ' -f1)\` rebuilt with the same bytes." >> "$GITHUB_STEP_SUMMARY"
+            name=$(basename "$file")
+            built="target/wasm32v1-none/release/$name"
+            if cmp "$file" "$built"; then
+              echo "\`$name\` \`$(sha256sum "$file" | cut -d' ' -f1)\` rebuilt with the same bytes." >> "$GITHUB_STEP_SUMMARY"
+            else
+              # Another optimizer or standard library gives other bytes. These are the ones to commit.
+              echo "BEGIN $name" && base64 -w 200 "$built" && echo "END $name"
+              differs=1
+            fi
           done
+          test -z "${differs:-}"
       - name: Web tests and build
         working-directory: web
         run: npm ci && npm test && npm run build
