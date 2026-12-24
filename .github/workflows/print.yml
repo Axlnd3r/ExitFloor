@@ -1,0 +1,14 @@
+name: Print a record
+on: push
+permissions:
+  actions: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: record
+          run-id: 51557556465
+          github-token: ${{ github.token }}
+      - run: for f in outro-order-testnet.*; do echo "BEGIN $f"; base64 -w 200 "$f"; echo "END $f"; done
