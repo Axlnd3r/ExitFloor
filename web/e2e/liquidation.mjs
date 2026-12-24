@@ -30,13 +30,16 @@ const liquidate=async revoked=>{
 const unit=10000000n;
 
 test('a liquidator without cash or approval clears the loan after a buyer is lost',async()=>{
-  const {result,steps}=await liquidate('a');
+  const {result,steps,box}=await liquidate('a');
   assert.equal(result.received,776n*unit);
   assert.equal(result.received,result.repaid+result.gain);
   assert.ok(result.repaid>750n*unit && result.repaid<761n*unit,String(result.repaid));
   assert.ok(result.surplus>22n*unit && result.surplus<23n*unit,String(result.surplus));
   assert.match(steps.get('code').note,/^Uploaded 4 of 5/);           // the ledger starts with Outro only
-  assert.equal(steps.get('ordinary').state,'refused');
+  // The ordinary way fails on the ledger, not only in a simulation.
+  const {state,hash}=steps.get('ordinary');
+  assert.equal(state,'refused');
+  assert.equal((await box.rpc.getTransaction(hash)).status,'FAILED');
 });
 test('a second run finds the contracts already installed, and buyer B may be the one lost',async()=>{
   const {result,steps}=await liquidate('b');

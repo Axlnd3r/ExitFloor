@@ -15,10 +15,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && node record-liquidation.mjs ../liquidation.md
+      - run: npm ci && node record-liquidation.mjs ../liquidation
         working-directory: web
       - run: cat liquidation.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: liquidation-record
-          path: liquidation.md
+          path: liquidation.*

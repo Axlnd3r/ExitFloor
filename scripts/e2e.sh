@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Build the contracts and the local ledger, then run the browser's sale and its Blend
-# liquidation against them.
+# Build the contracts and the local ledger, then run the browser's liquidation against them.
 # Usage: scripts/e2e.sh   (needs Rust, Stellar CLI 30.0.1 and `npm ci` in web/)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,4 +13,4 @@ fi
 cargo build --locked --manifest-path tools/localnet/Cargo.toml
 EXITFLOOR_LOCALNET_BIN="$(target --manifest-path tools/localnet/Cargo.toml)/debug/exitfloor-localnet"
 export EXITFLOOR_WASM_DIR EXITFLOOR_LOCALNET_BIN
-cd web && node --test e2e/live-sale.mjs e2e/liquidation.mjs
+cd web && node --test e2e/liquidation.mjs

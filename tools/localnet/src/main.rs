@@ -1,8 +1,8 @@
 //! In-memory Stellar ledger that speaks enough JSON-RPC to run the web app end to end.
 //!
 //! Contract calls run in `soroban-env-host`, the host that validators run, in enforcing
-//! mode: each transaction's own footprint, instruction limit and authorization apply. Classic
-//! operations are limited to the ones the sandbox sale uses. Every transaction closes one
+//! mode: each transaction's own footprint, instruction and write limits and authorization
+//! apply. Classic operations are limited to the ones the web app uses. Every transaction closes one
 //! ledger. This is a test double: it has no consensus, fee market or persistence.
 
 mod costs;

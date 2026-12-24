@@ -605,6 +605,22 @@ impl Ledger {
                 return Ok((result(InvokeHostFunctionResult::Trapped), None));
             }
         };
+        let written: usize = outcome
+            .ledger_changes
+            .iter()
+            .filter(|change| !change.read_only)
+            .filter_map(|change| change.encoded_new_value.as_ref().map(Vec::len))
+            .sum();
+        if written > data.resources.write_bytes as usize {
+            eprintln!(
+                "contract call wrote {written} bytes, more than the {} it declared",
+                data.resources.write_bytes
+            );
+            return Ok((
+                result(InvokeHostFunctionResult::ResourceLimitExceeded),
+                None,
+            ));
+        }
         for change in outcome.ledger_changes {
             let key = LedgerKey::from_xdr(change.encoded_key, Limits::none())?;
             let ttl = change.ttl_change.map(|t| t.new_live_until_ledger);

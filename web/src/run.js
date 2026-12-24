@@ -1,8 +1,7 @@
 // The list of steps that both live runs share. Each step links to its transaction.
 import './run.css';
 import {Server} from '@stellar/stellar-sdk/rpc';
-import {FRIENDBOT} from './sandbox.mjs';
-import {server} from './stellar.mjs';
+import {FRIENDBOT, server} from './sandbox.mjs';
 
 /* global __LOCALNET__ */
 const local=__LOCALNET__;

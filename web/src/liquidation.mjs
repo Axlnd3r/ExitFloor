@@ -4,7 +4,6 @@
 import {Address, Asset, Account, AuthRequiredFlag, AuthRevocableFlag, Contract, Operation, StrKey,
   TransactionBuilder, hash, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk/base';
 import {FEE, Sandbox, digest, networkPassphrase} from './sandbox.mjs';
-import {slots} from './stellar.mjs';
 import {bids, floorPrice, maxQuantity, money} from './quote.mjs';
 
 // Published by the Blend team. The mainnet pool "Fixed V2" runs the same code.
@@ -13,6 +12,7 @@ export const LOAN={collateral:1070, debt:950, cash:5000, share:80};
 // Blend offers 0.5% more of the collateral with every ledger. All of it after 200.
 export const RAMP=200;
 const SECONDS_PER_LEDGER=5;
+const slots=['a','b','c'];
 const UNIT=10000000n;
 const ONE=10000000;
 const {SUPPLY,SUPPLY_COLLATERAL,WITHDRAW_COLLATERAL,BORROW,REPAY,FILL}=
@@ -48,7 +48,7 @@ export class Liquidation extends Sandbox{
   // `codes` holds the Wasm of exitfloor, keeper, seller, stage and pool. `tick` waits while
   // ledgers close. Tests replace it.
   constructor({codes,tick,...options}){
-    super({...options,code:codes.exitfloor,roles:['issuer','cash','lender','borrower','operator',...slots]});
+    super({...options,roles:['issuer','cash','lender','borrower','operator',...slots]});
     if(digest(codes.pool)!==BLEND_POOL) throw Error('This is not the published Blend pool.');
     this.codes=codes;
     this.tick=tick ?? (()=>new Promise(resolve=>setTimeout(resolve,SECONDS_PER_LEDGER*1000)));
@@ -155,18 +155,6 @@ export class Liquidation extends Sandbox{
       this.auction={full:value.block+RAMP,debt:Object.values(value.bid)[0],lot:Object.values(value.lot)[0]};
       return {hash,note:`${LOAN.share}% of the loan is for sale. The share of collateral on offer grows with each ledger.`};
     });
-    await this.step('ordinary','The lender tries to liquidate it directly',async()=>{
-      await this.reach(this.auction.full-RAMP);
-      const steps=[[FILL,this.id('borrower'),100n],[REPAY,this.quoteId,units(1000)]];
-      const take=[WITHDRAW_COLLATERAL,this.baseId,units(LOAN.collateral)];
-      // The pool hides the token's reason, so isolate it: the same steps pass until the last one.
-      const accepts=async list=>this.ask(this.pool,'submit',this.submission('lender',list),'lender')
-        .then(()=>true,error=>{if(error.refused) return false; throw error});
-      const [paid,taken,approved]=await Promise.all([accepts(steps),accepts([...steps,take]),
-        this.ask(this.baseId,'authorized',[id(this.id('lender'))])]);
-      if(!paid || taken || approved) throw Error('The direct liquidation was expected to fail on the approval.');
-      return {refused:true,note:'It can pay the debt but may not take the tBILL, because the issuer has not approved it.'};
-    });
   }
 
   async lineUpBuyers(revoked){
@@ -180,9 +168,12 @@ export class Liquidation extends Sandbox{
       return {hash,note:'An Outro order. The liquidator has no cash and no approval for tBILL.'};
     });
     await this.step('bids','Three approved buyers deposit cash',async onHash=>{
-      const paid=await Promise.all(bids.map(({cap,price},i)=>this.invoke(slots[i],this.floor,'fund',
-        [this.key,u32(i),u32(cap),i128(price),u64(deadline)],i?undefined:onHash)));
-      return {hash:paid[0].hash,note:bids.map(b=>`${b.slot} ${b.cap} at ${money(b.price)}`).join(', ')+'.'};
+      // One after the other. Each deposit makes the order bigger, and a transaction may only
+      // write as much as its own simulation did.
+      let hash;
+      for(const [i,{cap,price}] of bids.entries())
+        ({hash}=await this.invoke(slots[i],this.floor,'fund',[this.key,u32(i),u32(cap),i128(price),u64(deadline)],onHash));
+      return {hash,note:bids.map(b=>`${b.slot} ${b.cap} at ${money(b.price)}`).join(', ')+'.'};
     });
     await this.step('arm',`Lock ${maxQuantity} tBILL before the liquidator owns any`,async onHash=>({
       hash:(await this.invoke('operator',this.keeper,'arm',[u64(this.nonce),u32(maxQuantity)],onHash)).hash,
@@ -209,11 +200,42 @@ export class Liquidation extends Sandbox{
       let shown;
       await this.reach(this.auction.full,left=>{
         const share=Math.min(100,Math.max(0,Math.floor((RAMP-left)/2)));
-        const note=`${share}% on offer. About ${Math.max(1,Math.round(left*SECONDS_PER_LEDGER/60))} min left. Keep this tab open.`;
+        const note=`${share}% on offer. About ${Math.max(1,Math.round(left*SECONDS_PER_LEDGER/60))} min left.`;
         if(note!==shown) this.onStep({name:'wait',title,state:'running',note:shown=note});
       });
       return {note:'All of it is on offer.'};
     });
+  }
+
+  // The usual way, at the same moment and on the same terms: all of the collateral is on offer.
+  async tryDirectly(revoked){
+    await this.step('ordinary','The lender tries first, with its own cash',async onHash=>{
+      const approved=slots.find(slot=>slot!==revoked);
+      const steps=[[FILL,this.id('borrower'),100n],[REPAY,this.quoteId,units(1000)],
+        [WITHDRAW_COLLATERAL,this.baseId,units(LOAN.collateral)]];
+      const {hash}=await this.failOnApproval('lender',approved,steps,onHash);
+      this.refused={hash,ledger:this.ledger};
+      const allowed=who=>this.ask(this.baseId,'authorized',[id(this.id(who))]);
+      if(await allowed('lender') || !await allowed(approved)) throw Error('The approvals are not what this comparison needs.');
+      return {hash,refused:true,note:'It can pay the 760 tUSD, but the issuer has not approved it to hold tBILL. The transaction fails. The same call with an approved receiver passes.'};
+    });
+  }
+  // Put a refusal on the ledger. A call that fails cannot be simulated, so simulate it with
+  // the collateral going to an approved buyer and exchange that one address in the result.
+  async failOnApproval(role,approved,steps,onHash){
+    const [from,spender,,requests]=this.submission(role,steps);
+    const build=async to=>new TransactionBuilder(to===role?await this.source(role):new Account(this.id(role),'0'),
+      {fee:FEE,networkPassphrase}).addOperation(new Contract(this.pool)
+        .call('submit',from,spender,id(this.id(to)),requests)).setTimeout(120).build();
+    const simulation=await this.simulated(await build(approved));
+    const line=who=>xdr.LedgerKey.trustline(new xdr.LedgerKeyTrustLine(
+      {accountId:this.keys[who].xdrAccountId(),asset:this.base.toTrustLineXDRObject()}));
+    const other=line(approved).toXDR('base64'), data=simulation.transactionData;
+    const keys=data.getReadWrite();
+    if(!keys.some(key=>key.toXDR('base64')===other)) throw Error('The simulated liquidation has an unexpected footprint.');
+    data.setReadWrite(keys.map(key=>key.toXDR('base64')===other?line(role):key));
+    for(const {rootInvocation} of simulation.result.auth) rootInvocation.function.contractFn.args[2]=from;
+    return this.sendCall(await build(role),simulation,role,onHash,'FAILED');
   }
 
   async settle(revoked){
@@ -222,18 +244,22 @@ export class Liquidation extends Sandbox{
       const borrower=id(this.id('borrower'));
       const {hash,value}=await this.invoke('operator',this.keeper,'liquidate',
         [u64(this.nonce),borrower,u32(100),i128(0n),borrower],onHash);
-      done={...value,hash};
+      done={...value,hash,ledger:this.ledger};
       return {hash,note:`Buyers paid ${money(value.received)} tUSD. Blend got ${money(value.repaid)} back.`};
     });
     const order=await this.ask(this.floor,'order',[this.key]);
     const claims=slots.map((s,i)=>[s,i]).filter(([s])=>order.book[s][1]?.remaining_atoms>0n);
     await this.step('claims','Buyers take back unused cash',async onHash=>{
-      const back=await Promise.all(claims.map(([s,i],n)=>
-        this.invoke(s,this.floor,'claim',[this.key,u32(i)],n?undefined:onHash)));
-      return {hash:back[0].hash,note:back.map(({value},n)=>`${claims[n][0].toUpperCase()} ${money(value)}`).join(', ')+' tUSD.'};
+      const back=[];
+      let last;
+      for(const [s,i] of claims){
+        last=await this.invoke(s,this.floor,'claim',[this.key,u32(i)],onHash);
+        back.push(`${s.toUpperCase()} ${money(last.value)}`);
+      }
+      return {hash:last.hash,note:back.join(', ')+' tUSD.'};
     });
     await this.checkBooks(done);
-    return {...done,size:maxQuantity,revoked:revoked.toUpperCase(),pool:this.pool,keeper:this.keeper,
+    return {...done,refused:this.refused,size:maxQuantity,revoked:revoked.toUpperCase(),pool:this.pool,keeper:this.keeper,
       seller:this.seller,exitFloor:this.floor};
   }
   // Read everything back from the network rather than trusting the contract's own answer.
@@ -254,6 +280,7 @@ export class Liquidation extends Sandbox{
     await this.startAuction();
     await this.lineUpBuyers(revoked);
     await this.waitForLot();
+    await this.tryDirectly(revoked);
     return this.settle(revoked);
   }
 }
