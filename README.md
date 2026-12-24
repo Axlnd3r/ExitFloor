@@ -18,7 +18,7 @@ Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready b
 | Does it work while nobody watches? | One order was locked on 24 December, for a loan that goes bad on Monday the 28th. Accounts that do not exist yet will clear it | [Locked](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7) · [the plan](#one-order-for-the-whole-weekend) |
 | Is it new on Stellar? | RedStone's report of October 2026 names a liquidation among pre-approved buyers as what is missing on Stellar | [Compared with five other ways](#other-ways-to-do-it) |
 | Would anyone need it? | 102 of 359 requests to redeem BENJI had to wait, half of them longer than 13.9 hours | [Every request, read from mainnet](evidence/benji-redemptions-20261223.md) |
-| Can others build on it? | 87 contract tests, 35 of them in Blend's published pool contract. CI rebuilds the contracts byte for byte | [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) · [Test it](#test-it) |
+| Can others build on it? | 87 contract tests, 35 of them in Blend's published pool contract. They notice 306 of the 311 faults that a tool planted. CI rebuilds the contracts byte for byte | [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) · [Test it](#test-it) · [The other five](EVIDENCE.md#version-2-of-the-contracts-24-december) |
 | What is from the hackathon? | All of it. The first commit is from 15 December 2026 | [History](https://github.com/Axlnd3r/ExitFloor/commits/main) |
 
 ## One bad loan, three ways out

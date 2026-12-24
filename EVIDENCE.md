@@ -14,6 +14,7 @@ An order is now locked before anything goes wrong, lasts up to five days, can be
 | Rehearsal: the same two commands with 0.1, 1, 3.77 and 4.6 days in between | 517 tBILL sold for 504.32 tUSD each time, 490.00 to 490.12 repaid, 283 left for the next loan | Local ledger |
 | Contract gates | 87 tests: 52 for the order book, 35 for the liquidation in Blend's published pool Wasm. Model check, formatting, Clippy and build | `scripts/check.sh`, also in [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) |
 | Every way to split a safe size | 320,224 sales on 1,728 small books, any one buyer missing each time: always filled, never below the floor on average | `cargo test` |
+| Faults planted on purpose, one at a time | 354 in the order book, keeper and flash seller. 43 do not compile, and the tests notice 306. The other 5 make no difference that matters: three transfer or approve zero, one sets a counter to zero that already counts as zero, one is caught by the next check | [cargo-mutants](https://mutants.rs) 27.1.0 on a local copy. The run showed that a test for the worst case was missing. It is there now |
 | Both sides of the run, deleted trustlines, command line tools | 3 end-to-end tests passed | `scripts/e2e.sh`, local ledger |
 | Size of the liquidation transaction with buyer A and the desk lost | 13.7 million instructions, 41 entries, 21 of them written, 6.3 KB | Simulation on the local ledger |
 | **Run it live** in Chrome, 1280 px wide | Completed, no console errors | Local ledger |
