@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Outro · Sell gated Stellar assets at a floor price</title>
-  <meta name="description" content="Get out of an issuer-gated Stellar asset at night or on a weekend. Approved buyers pay at least your floor price, in one transaction. Run a full testnet sale in the browser.">
+  <title>Outro · Liquidate gated-fund loans when the fund is closed</title>
+  <meta name="description" content="A bad loan against an issuer-gated fund, liquidated on Blend in one Stellar transaction while the fund is closed. The operator needs no cash and no approval. Watch the testnet run.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23730c29'/%3E%3Cellipse cx='16' cy='16' rx='9' ry='12' transform='rotate(36 16 16)' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
   <!-- STYLES -->
 </head>
@@ -21,30 +21,20 @@
   <symbol id="stellar" viewBox="0 0 32 32">
     <path stroke-width="2.65" d="M4.5 18a11.7 11.7 0 0 1 19-11M27.5 14a11.7 11.7 0 0 1-19 11M1 20 31 5M1 27 31 12"/>
   </symbol>
-  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5.5v6.2q0 6 8.2 10.3 8.2-4.3 8.2-10.3V5.5Z"/><path d="m8.4 12 2.6 2.5 4.9-5"/></symbol>
-  <symbol id="book" viewBox="0 0 24 24"><path d="M2 6.8 12 2l10 4.8-10 4.8zm0 5L12 17l10-5.2M2 17l10 5 10-5"/></symbol>
-  <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 10a8.6 8.6 0 1 1 1.7 7M3.5 4.5v5.7H9"/></symbol>
-  <symbol id="asset" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5H3zm1 12h16M6 11v6m4-6v6m4-6v6m4-6v6"/></symbol>
-  <symbol id="dollar" viewBox="0 0 24 24"><path d="M15.6 8.7c-.6-3-7.1-2.9-7.1.5 0 3.7 7.2 1.7 7.2 5.5 0 3.5-7 3.4-7.6.2M12 5v1.7m0 10.6V19M5.7 4.5a10 10 0 0 0 0 15M18.3 4.5a10 10 0 0 1 0 15"/></symbol>
-  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
   <symbol id="git" viewBox="0 0 24 24">
     <path stroke="none" fill="currentColor" d="M12 .8a11.5 11.5 0 0 0-3.63 22.4c.57.1.78-.25.78-.55v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.76 1.2 1.76 1.2 1.02 1.76 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05a4.46 4.46 0 0 1 1.19 3.09c0 4.42-2.69 5.39-5.25 5.67.42.36.78 1.06.78 2.14v3.17c0 .3.21.66.79.55A11.5 11.5 0 0 0 12 .8Z"/>
   </symbol>
 </svg>
-<a class="skip" href="#simulator">Skip to simulator</a>
+<a class="skip" href="#run">Skip to the run</a>
 <header>
   <a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>Outro</a>
   <nav id="nav" aria-label="Page">
-    <a href="#exit">Exit check</a>
-    <a href="#live">Live sale</a>
-    <a href="#blend">Blend loan</a>
+    <a href="#run">The run</a>
     <a href="#how">How it works</a>
-    <a href="#testnet">Order desk</a>
-    <a href="#proof">Record</a>
+    <a href="#why">Why loans get stuck</a>
   </nav>
   <div class="actions">
-    <a href="https://github.com/Axlnd3r/ExitFloor" target="_blank" rel="noopener" class="icon github" aria-label="Source code on GitHub"><svg aria-hidden="true"><use href="#git"/></svg></a>
-    <a class="pill" id="launch" href="#live">Run a sale <svg aria-hidden="true"><use href="#next"/></svg></a>
+    <a class="pill" href="https://github.com/Axlnd3r/ExitFloor" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#git"/></svg>Source</a>
     <button id="menu" class="pill" aria-expanded="false" aria-controls="nav">Menu<svg aria-hidden="true"><path d="M2 6h14M2 12h14"/></svg></button>
   </div>
 </header>
@@ -55,231 +45,89 @@
     <div class="lead">
       <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Built on Stellar</span></p>
       <h1 id="title">Outro</h1>
-      <p class="subtitle">Sell a gated asset to approved buyers at your floor price,<br> even when the issuer is closed.</p>
+      <p class="subtitle">Liquidate a loan against a gated fund,<br> even when the fund is closed.</p>
     </div>
-    <div class="fan" id="simulator">
-      <form class="plate center" id="order" novalidate>
-        <div class="panel-head">
-          <h2>Exit simulator</h2>
-          <button type="reset" class="icon" aria-label="Reset to 800 tBILL" title="Reset to 800 tBILL"><svg aria-hidden="true"><use href="#reset"/></svg></button>
-        </div>
-        <div class="field">
-          <div class="label-row"><label for="qty">You sell</label><button type="button" id="limit">Max safe · 800</button></div>
-          <div class="value-row">
-            <input id="qty" type="text" inputmode="numeric" value="800" autocomplete="off" aria-label="You sell in whole tBILL" aria-describedby="warning" maxlength="12" spellcheck="false">
-            <span class="currency"><i><svg aria-hidden="true"><use href="#asset"/></svg></i>tBILL</span>
-          </div>
-          <input id="slider" type="range" min="1" max="1000" value="800" aria-label="Sale size in tBILL">
-        </div>
-        <div class="field receive">
-          <span id="receive-label">Worst-case proceeds</span>
-          <div class="value-row"><output for="qty slider" aria-labelledby="receive-label" id="cash">776.00</output>
-            <span class="currency"><i><svg aria-hidden="true"><use href="#dollar"/></svg></i>tUSD</span>
-          </div>
-        </div>
-        <div id="warning" role="status"></div>
-        <button id="review" class="primary" type="submit">Simulate exit <svg aria-hidden="true"><use href="#next"/></svg></button>
-      </form>
-      <p class="note"><svg aria-hidden="true"><path d="M5 7V5a4 4 0 1 1 8 0v2M3 7.5h12v9H3zm6 3.5v2"/></svg>Simulation only · No wallet required</p>
-      <section class="plate wing bids" aria-labelledby="bid-title">
-        <h2 id="bid-title"><svg aria-hidden="true"><use href="#book"/></svg>Funded bids</h2>
-        <ul id="buyers"></ul>
-        <div class="panel-foot"><span>Total escrow</span><strong id="escrow"></strong></div>
-      </section>
-      <section class="plate wing chart" aria-labelledby="chart-title">
-        <h2 id="chart-title"><svg aria-hidden="true"><use href="#shield"/></svg>Price floor</h2>
-        <p class="price">0.97 <span>tUSD / tBILL</span></p>
-        <div class="plot">
-          <svg id="graph" viewBox="0 0 280 92" preserveAspectRatio="none" role="img" aria-label="The lowest average bid price across exclusions meets the 0.97 floor up to 800 tBILL, then falls below it."></svg>
-          <div class="scale"><span>0</span><span>400</span><span>800</span><span>1k</span></div>
-        </div>
-        <div class="panel-foot"><span>Floor check</span><strong id="check"></strong></div>
-      </section>
+    <div class="fan">
+      <article class="plate center">
+        <h2>Outro</h2>
+        <p class="figure"><strong data-fill="repaid"></strong> tUSD repaid</p>
+        <dl>
+          <div><dt>Cash to start with</dt><dd>None</dd></div>
+          <div><dt>Liquidator’s approval</dt><dd>Not needed</dd></div>
+          <div><dt>Collateral becomes cash</dt><dd>In the same transaction</dd></div>
+        </dl>
+        <button type="button" class="primary" id="watch">Watch the run <svg aria-hidden="true"><use href="#next"/></svg></button>
+        <p class="more"><a data-link="done" target="_blank" rel="noopener">The transaction</a></p>
+      </article>
+      <article class="plate wing left">
+        <h2>Liquidator with cash</h2>
+        <p class="figure"><strong>Fails</strong></p>
+        <dl>
+          <div><dt>Cash to start with</dt><dd>760 tUSD</dd></div>
+          <div><dt>Liquidator’s approval</dt><dd>Missing</dd></div>
+          <div><dt>Collateral becomes cash</dt><dd>Never</dd></div>
+        </dl>
+        <p class="more"><a data-link="refused" target="_blank" rel="noopener">The failed transaction</a></p>
+      </article>
+      <article class="plate wing right">
+        <h2>Redeem with the fund</h2>
+        <p class="figure"><strong data-fill="issuer"></strong></p>
+        <dl>
+          <div><dt>Cash to start with</dt><dd>760 tUSD</dd></div>
+          <div><dt>Liquidator’s approval</dt><dd>Needed</dd></div>
+          <div><dt>Collateral becomes cash</dt><dd data-fill="opens"></dd></div>
+        </dl>
+        <p class="more"><a href="#why">By BENJI’s measured hours</a></p>
+      </article>
     </div>
-    <p class="note"><svg aria-hidden="true"><path d="M5 7V5a4 4 0 1 1 8 0v2M3 7.5h12v9H3zm6 3.5v2"/></svg>Simulation only · No wallet required</p>
-    <noscript>Enable JavaScript to run this local simulation.</noscript>
+    <p class="note" data-fill="recorded"></p>
+    <noscript>Enable JavaScript to see the recorded run.</noscript>
   </section>
-  <section id="exit" class="detail" aria-labelledby="exit-title">
-    <p class="eyebrow">The problem</p>
-    <h2 id="exit-title">The way out closes at 5 PM</h2>
-    <p class="summary">BENJI is a tokenized money market fund with over a billion dollars on Stellar. Approved wallets may pass it on at any hour, but the fund redeems it for cash only in business hours.</p>
+  <section id="run" class="detail" aria-labelledby="run-title">
+    <h2 id="run-title">One bad loan, start to finish</h2>
+    <p class="summary">A loan on Blend’s own pool contract goes bad while the fund is closed, and a buyer drops out on top. Every step links to its transaction.</p>
+    <div class="desk">
+      <div class="toolbar">
+        <button type="button" class="primary" id="replay">Play the recording <svg aria-hidden="true"><use href="#next"/></svg></button>
+        <button type="button" class="pill" id="live">Run it live on testnet</button>
+      </div>
+      <p id="run-status" role="status"></p>
+      <ol id="run-steps"></ol>
+      <div id="run-result" hidden></div>
+    </div>
+  </section>
+  <section id="how" class="detail" aria-labelledby="how-title">
+    <h2 id="how-title">Four steps, one transaction</h2>
+    <p class="summary">If one step fails, none of them happens.</p>
+    <ol class="flow">
+      <li><strong>Borrow</strong><p>800 tBILL from the pool, as a flash loan.</p></li>
+      <li><strong>Take over</strong><p>The auctioned debt and the 822 tBILL behind it.</p></li>
+      <li><strong>Sell</strong><p>800 tBILL to approved buyers, who paid their cash in beforehand.</p></li>
+      <li><strong>Repay</strong><p>The debt and the flash loan. The rest goes to the liquidator and the borrower.</p></li>
+    </ol>
+    <dl class="roles">
+      <div><dt>The fund’s issuer</dt><dd>approves three contracts once. Its own token still refuses every wallet it has not approved.</dd></div>
+      <div><dt>Three approved buyers</dt><dd>deposit cash and name a price. The sale survives losing any one of them.</dd></div>
+      <div><dt>The liquidator</dt><dd>can be anyone, a person or a bot. It cannot sell below the agreed floor or keep the collateral.</dd></div>
+    </dl>
+  </section>
+  <section id="why" class="detail" aria-labelledby="why-title">
+    <h2 id="why-title">The fund closes at 5 PM. Loans don’t.</h2>
+    <p class="summary" id="clock"></p>
     <figure class="week">
       <div class="keys"><span class="quick">Settled within minutes</span><span class="slow">Had to wait</span><span class="hours">Weekdays before 5 PM</span></div>
       <div id="week"></div>
-      <figcaption>Every BENJI redemption request on Stellar from 25 August to 23 December 2026, by New York time. Red marks in the shaded hours are bank holidays, and one slow day. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-redemptions-20261223.md" target="_blank" rel="noopener">Data and method</a></figcaption>
+      <figcaption>Every request to redeem BENJI, a money market fund with over a billion dollars on Stellar, from 25 August to 23 December 2026, by New York time. <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/benji-redemptions-20261223.md" target="_blank" rel="noopener">Data and method</a></figcaption>
       <details><summary>Show as a table</summary><table id="week-table"><thead><tr><th>Day</th><th>Requests</th><th>Had to wait</th><th>Median wait</th></tr></thead><tbody></tbody></table></details>
     </figure>
     <dl class="facts">
       <div><dt>102 of 359</dt><dd>redemption requests had to wait. The median wait was 13.9 hours and the longest 92 hours.</dd></div>
-      <div><dt>0 bids</dt><dd>for BENJI on the Stellar exchange on 23 December 2026, at any price. Only wallets that the issuer has approved may receive it.</dd></div>
-      <div><dt>83%</dt><dd>of tokenized asset value on Stellar has no onchain market, according to <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone’s 2026 report</a>.</dd></div>
+      <div><dt>52%</dt><dd>of all hours in those four months, a request to redeem would have had to wait.</dd></div>
+      <div><dt>0.1%</dt><dd>of the tokenized assets on Stellar backs a loan, according to <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone’s October 2026 report</a>.</dd></div>
     </dl>
-    <div class="desk">
-      <h3>How would you get out right now?</h3>
-      <p>Reads Stellar mainnet as you press the button. Nothing is signed or sent.</p>
-      <form id="asset-check">
-        <div class="switcher" role="group" aria-label="Asset">
-          <button type="button" data-asset="BENJI" aria-pressed="true">BENJI</button>
-          <button type="button" data-asset="YLDS" aria-pressed="false">YLDS</button>
-          <button type="button" data-asset="USDY" aria-pressed="false">USDY</button>
-        </div>
-        <div class="row">
-          <label>Amount<input name="amount" required maxlength="20" inputmode="decimal" autocomplete="off" value="1,000"></label>
-          <label>Asset code<input name="code" required maxlength="12" autocomplete="off" spellcheck="false"></label>
-          <label>Issuer<input name="issuer" required maxlength="56" autocomplete="off" spellcheck="false"></label>
-        </div>
-        <label>Buyer wallet to check (optional)<input name="wallet" maxlength="56" placeholder="G…" autocomplete="off" spellcheck="false"></label>
-        <button class="primary" type="submit">Check my exits</button>
-      </form>
-      <div id="asset-answer" aria-live="polite"></div>
-    </div>
-  </section>
-  <section id="live" class="detail run" aria-labelledby="live-title">
-    <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
-    <h2 id="live-title">Sell without waiting</h2>
-    <p class="summary">One click sets up an issuer, a seller and three buyers, then pulls one buyer’s approval in the middle of the deal. No wallet needed.</p>
-    <div class="desk">
-      <div class="toolbar">
-        <div class="picker"><span id="revoke-label">Who loses approval?</span>
-          <div class="switcher" role="group" aria-labelledby="revoke-label">
-            <button type="button" data-revoke="a" aria-pressed="true">Buyer A</button>
-            <button type="button" data-revoke="b" aria-pressed="false">Buyer B</button>
-          </div>
-        </div>
-        <button type="button" class="primary run-start">Start live sale <svg aria-hidden="true"><use href="#next"/></svg></button>
-      </div>
-      <p class="run-status" role="status">Takes about 90 seconds. Each step links to its transaction. The test accounts live only in this tab.</p>
-      <ol class="run-steps"></ol>
-      <div class="run-result" hidden></div>
-    </div>
-  </section>
-  <section id="blend" class="detail run" aria-labelledby="blend-title">
-    <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Blend V2 on Stellar testnet</span></p>
-    <h2 id="blend-title">Liquidate gated collateral</h2>
-    <p class="summary">A lender has the same problem when a loan goes bad. Its liquidators need cash for the debt and the issuer’s approval for the collateral. With Outro they need neither.</p>
-    <ol class="flow">
-      <li><strong>Borrow</strong><p>800 tBILL from the pool, as a flash loan.</p></li>
-      <li><strong>Take over</strong><p>760 tUSD of debt and the 822 tBILL behind it.</p></li>
-      <li><strong>Sell</strong><p>800 tBILL through Outro. Buyers B and C pay 776 tUSD.</p></li>
-      <li><strong>Repay</strong><p>The debt and the flash loan. 16 tUSD is left for the liquidator, 22 tBILL for the borrower.</p></li>
-    </ol>
-    <p>All four happen in one transaction, or none of them do.</p>
-    <div class="desk">
-      <div class="toolbar">
-        <p class="hint">Opens a private pool from Blend’s own published contract, makes a loan, lets the price fall and liquidates it after one buyer has lost approval.</p>
-        <button type="button" class="primary run-start">Start liquidation <svg aria-hidden="true"><use href="#next"/></svg></button>
-      </div>
-      <p class="run-status" role="status">Takes about 20 minutes. Blend offers the collateral bit by bit over 200 ledgers, and we wait for all of it.</p>
-      <ol class="run-steps"></ol>
-      <div class="run-result" hidden></div>
-    </div>
-  </section>
-  <section id="how" class="detail" aria-labelledby="how-title">
-    <p class="eyebrow">How it works</p>
-    <h2 id="how-title">What happens if a buyer loses access?</h2>
-    <p class="summary">The recorded 800 tBILL sale, step by step.</p>
-    <div id="story">
-      <div class="steps" role="group" aria-label="Testnet walkthrough">
-        <button type="button" aria-pressed="true"><span>01</span>Size the sale</button>
-        <button type="button" aria-pressed="false"><span>02</span>Revoke A</button>
-        <button type="button" aria-pressed="false"><span>03</span>Settle with B and C</button>
-        <button type="button" aria-pressed="false"><span>04</span>Return unused funds</button>
-      </div>
-      <div class="stage">
-        <canvas height="235" width="620" id="flow" aria-hidden="true"></canvas>
-        <p id="story-text" aria-live="polite"></p>
-      </div>
-    </div>
-  </section>
-  <section id="testnet" class="detail" aria-labelledby="desk-title">
-    <p class="eyebrow"><span><svg aria-hidden="true"><use href="#stellar"/></svg>Stellar testnet</span></p>
-    <h2 id="desk-title">Order desk</h2>
-    <p class="summary">Read the recorded order without a wallet, or manage your own with a testnet wallet.</p>
-    <div class="desk">
-      <div class="toolbar">
-        <div class="switcher" role="group" aria-label="Order mode">
-          <button data-mode="demo" aria-pressed="true">Demo</button>
-          <button data-mode="find" aria-pressed="false">Find order</button>
-          <button data-mode="new" aria-pressed="false">New order</button>
-        </div>
-        <button class="pill" id="connect">Connect wallet</button>
-      </div>
-      <p id="account" hidden></p>
-      <form id="lookup">
-        <div class="row">
-          <label>Seller account<textarea rows="1" required name="seller" maxlength="56" autocomplete="off" spellcheck="false" placeholder="G…"></textarea></label>
-          <label>Order number<input required name="nonce" inputmode="numeric" maxlength="20"></label>
-        </div>
-        <fieldset id="terms" hidden disabled>
-          <legend>Sale terms</legend>
-          <div class="triple">
-            <label>Target tBILL<input name="requested" required value="1000" inputmode="numeric"></label>
-            <label>Floor in tUSD<input name="floor" value="0.97" required inputmode="decimal"></label>
-            <label>Minutes to expiry<input name="minutes" value="45" required inputmode="numeric"></label>
-          </div>
-          <label>Buyer A<textarea rows="1" name="a" placeholder="G…" required maxlength="56" spellcheck="false"></textarea></label>
-          <label>Buyer B<textarea rows="1" name="b" placeholder="G…" required maxlength="56" spellcheck="false"></textarea></label>
-          <label>Buyer C<textarea rows="1" name="c" placeholder="G…" required maxlength="56" spellcheck="false"></textarea></label>
-        </fieldset>
-        <button id="load" type="submit" class="primary">Verify demo order</button>
-      </form>
-      <p id="desk-status" role="status">Read the contract and compare its receipt with the 15 December run.</p>
-      <a id="tx-link" hidden target="_blank" rel="noopener"></a>
-      <div id="live-result" hidden></div>
-      <div id="live-actions"></div>
-      <details>
-        <summary>Wallet and test asset requirements</summary>
-        <p>Use Varial (formerly Freighter) on Stellar Testnet with a funded G account. Use HTTPS or localhost for the wallet. Only the person holding the active account signs. Never enter a secret key here.</p>
-        <p>The seller needs synthetic tBILL. All four accounts need tUSD and tBILL trustlines, with issuer approval for tBILL. Buyers deposit tUSD before the seller chooses the final quantity. The order desk cannot issue assets or grant approvals. The live sale does both with its own test accounts.</p>
-        <p>Share the seller address and order number with the other participants. After each signature, refresh the order in the other wallets. A failed transaction may still incur a testnet fee.</p>
-        <p><a id="contract" target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/CCGG5AOZOTPHTLOCAJ4YJYXQNGF7KYLQHH5RA6IN3Y7VSQVWXEKAQZVA">View contract</a> · <a href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/testnet-20261215075822.md#identifiers" target="_blank" rel="noopener">Check issuers and assets</a></p>
-      </details>
-    </div>
-  </section>
-  <section id="proof" class="detail" aria-labelledby="proof-title">
-    <p class="eyebrow">Testnet record</p>
-    <h2 id="proof-title">Check the first run</h2>
-    <p class="summary">Synthetic assets · Stellar testnet · 15 December 2026</p>
-    <div id="proof-links">
-      <a href="https://stellar.expert/explorer/testnet/tx/9479d32f31512fa22b58b6153b4b3c72640b8354bfc0dad0b4ac39fb27e7a372">Seller locks in 800 tBILL <code>9479d32f…</code><svg aria-hidden="true"><use href="#out"/></svg></a>
-      <a href="https://stellar.expert/explorer/testnet/tx/62d0fbc0c5bf99603ce9a25016323abbb1e7a02eb99a4f934a78c69ce5c02d70">Issuer revokes A’s access <code>62d0fbc0…</code><svg aria-hidden="true"><use href="#out"/></svg></a>
-      <a href="https://stellar.expert/explorer/testnet/tx/0e1e15962a4f0de8310e7f6aef282ccad66b0dc7fbfe3a2aa45ccf64acdfa8ec">Seller receives 776 tUSD <code>0e1e1596…</code><svg aria-hidden="true"><use href="#out"/></svg></a>
-      <a href="https://stellar.expert/explorer/testnet/tx/f2c8ab65fe3fac8c48238c10b862b17525fe84f992711a13b36f17d30d63ffbc">A claims 594 tUSD <code>f2c8ab65…</code><svg aria-hidden="true"><use href="#out"/></svg></a>
-    </div>
-    <a class="pill" href="https://github.com/Axlnd3r/ExitFloor/blob/main/evidence/testnet-20261215075822.md">Full testnet record<svg aria-hidden="true"><use href="#out"/></svg></a>
   </section>
 </main>
-<footer><a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>Outro</a><span>Stellar testnet · Unaudited prototype</span></footer>
-<dialog aria-labelledby="dialog-title">
-  <div class="panel-head"><h2 id="dialog-title">Exit simulation</h2>
-    <button id="close-btn" class="icon" aria-label="Close simulation" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
-  </div>
-  <p id="order-info"></p>
-  <div id="scenarios">
-    <p id="chooser-label">Who loses permission to receive tBILL?</p>
-    <div class="choices" role="group" aria-labelledby="chooser-label">
-      <button data-mask="7">No one</button><button data-mask="6">Buyer A</button><button data-mask="5">Buyer B</button><button data-mask="3">Buyer C</button>
-    </div>
-  </div>
-  <div aria-live="polite">
-    <p id="plan-info"></p>
-    <table>
-      <thead><tr><th>Buyer</th><th>Fill (tBILL)</th><th>Refund (tUSD)</th></tr></thead>
-      <tbody id="allocations"></tbody>
-    </table>
-    <div class="payout"><span id="payout-label">Seller receives</span><strong id="payout"></strong></div>
-  </div>
-  <button id="settle" class="primary">Simulate settlement</button>
-  <p class="note">Local simulation · No transactions are sent</p>
-</dialog>
-<dialog id="approval" aria-labelledby="confirm-title">
-  <div class="panel-head"><h2 id="confirm-title">Review testnet transaction</h2></div>
-  <p>Signing will submit this transaction to Stellar Testnet. Check each amount and address in your wallet.</p>
-  <div id="confirm-data"></div>
-  <button id="sign" class="primary">Sign and submit on testnet</button>
-  <button id="decline" class="pill" autofocus>Go back</button>
-  <p role="status" id="sign-status"></p>
-</dialog>
+<footer><a href="#overview" class="logo"><svg aria-hidden="true"><use href="#mark"/></svg>Outro</a><span>Stellar testnet · Test assets · Unaudited prototype</span></footer>
 <!-- CODE -->
 <!-- LICENSES -->
 </body>

@@ -4,7 +4,7 @@
 import {Address, Asset, Account, AuthRequiredFlag, AuthRevocableFlag, Contract, Operation, StrKey,
   TransactionBuilder, hash, nativeToScVal, scValToNative, xdr} from '@stellar/stellar-sdk/base';
 import {FEE, Sandbox, digest, networkPassphrase} from './sandbox.mjs';
-import {bids, floorPrice, maxQuantity, money} from './quote.mjs';
+import {bids, floorPrice, maxQuantity, money, short} from './quote.mjs';
 
 // Published by the Blend team. The mainnet pool "Fixed V2" runs the same code.
 export const BLEND_POOL='a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e';
@@ -245,7 +245,7 @@ export class Liquidation extends Sandbox{
       const {hash,value}=await this.invoke('operator',this.keeper,'liquidate',
         [u64(this.nonce),borrower,u32(100),i128(0n),borrower],onHash);
       done={...value,hash,ledger:this.ledger};
-      return {hash,note:`Buyers paid ${money(value.received)} tUSD. Blend got ${money(value.repaid)} back.`};
+      return {hash,note:`Buyers paid ${short(value.received)} tUSD. Blend got ${short(value.repaid)} back.`};
     });
     const order=await this.ask(this.floor,'order',[this.key]);
     const claims=slots.map((s,i)=>[s,i]).filter(([s])=>order.book[s][1]?.remaining_atoms>0n);

@@ -1,0 +1,182 @@
+{
+ "network": "Stellar testnet",
+ "started": "2026-12-24T01:48:15.464Z",
+ "contracts": {
+  "pool": "CA6T4N5KLLJUCSJBBBGCCIWH4LJ7ZSOK44LSTZ6XMFAZSHTEEZF2KH4K",
+  "keeper": "CCOQ4JT4PHYUGULRRDC7YIDLL2MRB6NAGR4SSYYJAKXXO6PLICPCGVDM",
+  "seller": "CBAJJLDECKSGURH2F6N7QKEVQDF2T6ZYS53HILBBUIWKS6556UXRVKAG",
+  "outro": "CA2F65RF5KPR2GFOY5QVIRBC3NDMADGE4VPUEW5PLCTRKEWA7HGYOSAT"
+ },
+ "wasm": {
+  "exitfloor": "3f754d4bcbfad697c4b39ab7aa12aad4cb07210a62de60500b2087e9210e30d2",
+  "keeper": "67e1fa8bb4e33d047b8fa4bf57e58b5ec849d5a751f763fa386d6d3c24537d12",
+  "seller": "318ee7fe4f7a8c010f219457dc7129330d5040a70f1f39253c33a03ba49233ef",
+  "stage": "39202f2a31a0a9b685ce62127c6ec035c1d985e8c2739a053b719c24835e8225",
+  "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+ },
+ "result": {
+  "hash": "f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114",
+  "ledger": 6410869,
+  "refused": {
+   "hash": "2855efb701d2e9a4f85c693f3e64e9958ecf0b13aca420e2dc62f8cc8dcc5540",
+   "ledger": 6410868
+  },
+  "size": 800,
+  "revoked": "A",
+  "gain": "235994650",
+  "received": "7760000000",
+  "repaid": "7524005350",
+  "surplus": "226805210"
+ },
+ "steps": [
+  {
+   "name": "fund",
+   "title": "Create throwaway accounts",
+   "state": "done",
+   "note": "Friendbot paid the fees. Eight new accounts, keys held only here.",
+   "at": 4
+  },
+  {
+   "name": "assets",
+   "title": "Issue a gated asset",
+   "state": "done",
+   "note": "The borrower and three buyers may hold tBILL. The lender and the liquidator may not.",
+   "hash": "82cb88cde24897ba1bb2a4f65ba41dd3ae351c875b5f24a842da5f3f12e8d32f",
+   "ledger": 6410649,
+   "at": 9
+  },
+  {
+   "name": "code",
+   "title": "Check that the contracts are on the network",
+   "state": "done",
+   "note": "All five were there already.",
+   "ledger": 6410649,
+   "at": 9
+  },
+  {
+   "name": "pool",
+   "title": "Open a private Blend V2 pool",
+   "state": "done",
+   "note": "The same Wasm as Blend’s Fixed V2 pool on mainnet. The price feed is ours, so that the price can fall.",
+   "hash": "81f8173bb50a7776e8e860965479910f1474d40d8e5df7b9283b9108f0330143",
+   "ledger": 6410657,
+   "at": 49
+  },
+  {
+   "name": "keeper",
+   "title": "Deploy the keeper and its flash seller",
+   "state": "done",
+   "note": "Neither holds any tokens between transactions.",
+   "hash": "a9edf7ce3160dad7a078f75efd90cbdc1d88d5ebb476de33f874f4c65632948d",
+   "ledger": 6410659,
+   "at": 60
+  },
+  {
+   "name": "approve",
+   "title": "Issuer approves the pool and the two contracts",
+   "state": "done",
+   "note": "Once per pool. No liquidator needs an approval of its own.",
+   "hash": "15518fa864df74480c3ad2f71a9a63153170ca09a4e7aa7c57e849150d020207",
+   "ledger": 6410662,
+   "at": 74
+  },
+  {
+   "name": "loan",
+   "title": "Borrow 950 tUSD against 1,070 tBILL",
+   "state": "done",
+   "note": "A healthy loan at a price of 1.00.",
+   "hash": "4666c5272b12e21d5497bc2ef2604d93b20f732c267fcaa70ad5d24f4d81beca",
+   "ledger": 6410664,
+   "at": 85
+  },
+  {
+   "name": "drop",
+   "title": "The price of tBILL falls to 0.97",
+   "state": "done",
+   "note": "The loan is now under Blend’s safety limit.",
+   "hash": "7a956475cbf48cadb461624c0f46e2030b2872b709e8c91737d3d79750112963",
+   "ledger": 6410665,
+   "at": 89
+  },
+  {
+   "name": "auction",
+   "title": "Start Blend’s liquidation auction",
+   "state": "done",
+   "note": "80% of the loan is for sale. The share of collateral on offer grows with each ledger.",
+   "hash": "5800b7793e7dca48add9595a2d303cf0c6add21509caee5e16c44b39959ddb21",
+   "ledger": 6410666,
+   "at": 94
+  },
+  {
+   "name": "open",
+   "title": "Line up buyers at 0.97 tUSD or better",
+   "state": "done",
+   "note": "An Outro order. The liquidator has no cash and no approval for tBILL.",
+   "hash": "e1effbf55d2b66d1e4eed8bf30e8af71e2d61f03813fb17c7a31a0da26802228",
+   "ledger": 6410667,
+   "at": 100
+  },
+  {
+   "name": "bids",
+   "title": "Three approved buyers deposit cash",
+   "state": "done",
+   "note": "A 600 at 0.99, B 400 at 0.98, C 600 at 0.96.",
+   "hash": "4238305bf1a3992ed84c08b6c669e91efc23000df4dfd307cfb529df1a4e78e4",
+   "ledger": 6410670,
+   "at": 114
+  },
+  {
+   "name": "arm",
+   "title": "Lock 800 tBILL before the liquidator owns any",
+   "state": "done",
+   "note": "A flash loan shows Outro the collateral. The sale now survives losing any one buyer.",
+   "hash": "9b7263db0bf859458c584e825e49903fa168cf29a148051538352ea36e6dc16b",
+   "ledger": 6410671,
+   "at": 119
+  },
+  {
+   "name": "revoke",
+   "title": "Issuer withdraws buyer A’s approval",
+   "state": "done",
+   "note": "A can no longer receive tBILL.",
+   "hash": "7d6d97f8606503e9e849303ec572043a2a6ba55be928616f68999564ed888af5",
+   "ledger": 6410672,
+   "at": 125
+  },
+  {
+   "name": "wait",
+   "title": "Wait until Blend offers all of the collateral",
+   "state": "done",
+   "note": "All of it is on offer.",
+   "ledger": 6410867,
+   "at": 1100
+  },
+  {
+   "name": "ordinary",
+   "title": "The lender tries first, with its own cash",
+   "state": "refused",
+   "note": "It can pay the 760 tUSD, but the issuer has not approved it to hold tBILL. The transaction fails. The same call with an approved receiver passes.",
+   "hash": "2855efb701d2e9a4f85c693f3e64e9958ecf0b13aca420e2dc62f8cc8dcc5540",
+   "ledger": 6410868,
+   "at": 1105
+  },
+  {
+   "name": "liquidate",
+   "title": "Liquidate, sell and repay in one transaction",
+   "state": "done",
+   "note": "Buyers paid 776.00 tUSD. Blend got 752.400535 back.",
+   "hash": "f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114",
+   "ledger": 6410869,
+   "at": 1110
+  },
+  {
+   "name": "claims",
+   "title": "Buyers take back unused cash",
+   "state": "done",
+   "note": "A 594.00, C 192.00 tUSD.",
+   "hash": "ee1691aa19b2933e76b7231d240250f06ea05b677aded8158ed6e0b819388821",
+   "ledger": 6410871,
+   "at": 1119
+  }
+ ]
+}

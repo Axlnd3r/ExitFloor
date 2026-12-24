@@ -2,7 +2,7 @@ import {build} from 'esbuild';
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
-// EXITFLOOR_LOCALNET points the live sale at tools/localnet for end-to-end tests.
+// EXITFLOOR_LOCALNET points the live run at tools/localnet for end-to-end tests.
 const localnet = process.env.EXITFLOOR_LOCALNET ?? '';
 // Contract code that the page can install. scripts/e2e.sh points this at a fresh build.
 const wasm = resolve(process.env.EXITFLOOR_WASM_DIR ?? 'wasm');
@@ -10,10 +10,10 @@ const dist = localnet ? 'dist-local' : 'dist';
 const read = path => readFile(path, 'utf8');
 const inputs = ['@fontsource-variable/inter', '@fontsource-variable/space-grotesk',
   '@fontsource/jetbrains-mono', '@motion-canvas/core', 'chroma-js', '@stellar/stellar-sdk',
-  '@noble/hashes', '@noble/ed25519', '@exodus/bytes', 'feaxios', '@stellar/varial-sdk',
+  '@noble/hashes', '@noble/ed25519', '@exodus/bytes', 'feaxios',
   '@stellar/js-xdr', 'uint8array-extras', 'bignumber.js'];
 const files = {
-  '@stellar/varial-sdk': 'NOTICE.md', '@stellar/js-xdr': 'LICENSE.md',
+  '@stellar/js-xdr': 'LICENSE.md',
   'uint8array-extras': 'license', 'bignumber.js': 'LICENCE.md',
 };
 const notices = await Promise.all(inputs.map(async name =>

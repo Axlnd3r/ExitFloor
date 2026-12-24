@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {bridgeCost, describeRecord, fundHoliday, mayCloseEarly, parseRecord, redemption} from '../src/hours.mjs';
+import {closedShare, describeRecord, fundHoliday, mayCloseEarly, parseRecord, redemption} from '../src/hours.mjs';
 import {pair} from '../../tools/redemption_wait.mjs';
 
 const record=parseRecord(await readFile(new URL('../../evidence/benji-redemptions-20261223.csv',import.meta.url),'utf8'));
@@ -15,9 +15,10 @@ test('the published figures follow from the recorded redemptions',()=>{
 });
 test('the page and the README quote the recorded figures',async()=>{
   const {total,waited,median,longest}=describeRecord(record);
+  const closed=closedShare(at('2026-08-25T05:00Z'),at('2026-12-23T04:00Z'));
   for(const file of ['../src/index.html','../../README.md']){
     const text=await readFile(new URL(file,import.meta.url),'utf8');
-    for(const figure of [`${waited} of ${total}`,`${median.toFixed(1)} hours`,`${Math.round(longest)} hours`])
+    for(const figure of [`${waited} of ${total}`,`${median.toFixed(1)} hours`,`${Math.round(longest)} hours`,`${Math.round(closed*100)}%`])
       assert.ok(text.includes(figure),`${file} should say ${figure}`);
   }
 });
@@ -45,10 +46,6 @@ test('the fund is closed when either the exchange or the Federal Reserve is',()=
     assert.equal(fundHoliday(day(d)),false,d);
   assert.equal(mayCloseEarly(at('2026-12-24T15:00Z')),true);
   assert.equal(mayCloseEarly(at('2026-12-23T15:00Z')),false);
-});
-test('bridging a night is cheap',()=>{
-  assert.equal((100000*bridgeCost(13.9)).toFixed(2),'15.87');
-  assert.equal((100000*bridgeCost(92.2)).toFixed(2),'105.25');
 });
 test('requests and settlements are paired by the number in the memo',()=>{
   const tx=(memo,created_at,hash)=>({memo,created_at,hash});

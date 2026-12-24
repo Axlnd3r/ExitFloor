@@ -15,6 +15,9 @@ export function money(atoms) {
   return `${whole}.${fraction}`;
 }
 
+// Two decimals are enough to read. The ledger keeps all seven.
+export const short = atoms => money(BigInt(atoms) - BigInt(atoms) % 100000n);
+
 export function route(qty, mask) {
   if (!Number.isInteger(qty) || qty < 1 || qty > holding) throw new RangeError('Invalid size');
   if (mask !== 7 && !exclusions.includes(mask)) throw new RangeError('Unsupported buyer set');

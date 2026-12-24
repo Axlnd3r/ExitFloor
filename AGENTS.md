@@ -29,14 +29,14 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 | `scripts/check.sh` · `scripts/demo.sh` | All gates · one-command local demo |
 | `scripts/testnet-demo.sh` · `tools/verify_testnet_evidence.py` | Testnet run with evidence · Horizon check of recorded hashes |
 | `evidence/` | Testnet run records and market evidence; raw CLI logs stay in git-ignored `evidence/raw/` |
-| `web/src/sandbox.mjs` · `live.js` | One-click testnet sale with keys generated in the browser |
-| `web/src/liquidation.mjs` · `loan.js` | One-click Blend liquidation. `run.js` is the step list both runs share |
+| `web/src/liquidation.mjs` · `sandbox.mjs` | The liquidation run, step by step, with keys generated in the browser. `sandbox.mjs` holds the network handling |
+| `web/src/run.js` · `record.mjs` | The step list, which replays the recorded run or shows a live one. What a record says, for the page and the report |
 | `web/wasm/` | Contract code that the page installs. Only builds from CI, which checks them byte for byte |
-| `web/record-liquidation.mjs` | Runs the liquidation on testnet and writes the record. Needs owner approval |
-| `web/src/mainnet.mjs` · `check.js` | Exit check: open market, issuer hours and approvals of a real asset, read-only through Horizon |
+| `web/record-liquidation.mjs` | Runs the liquidation on testnet and writes the record. Needs owner approval. Workflow: `record.yml` |
+| `evidence/liquidation-testnet.json` · `.md` | The recorded run. The page replays the JSON, and a test compares both files and the README |
 | `web/src/hours.mjs` · `week.js` | Opening hours of BENJI redemptions and the chart of all recorded requests |
 | `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
-| `scripts/e2e.sh` | Runs the browser's sale and liquidation against the compiled contracts on `tools/localnet` |
+| `scripts/e2e.sh` | Runs the browser's liquidation against the compiled contracts on `tools/localnet` |
 | `tools/permission_history.mjs` · `tools/redemption_wait.mjs` | Count withdrawn approvals and redemption waits from Horizon |
 | `docs/internal/` | Owner notes. Not part of the public documentation |
 
@@ -75,7 +75,8 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 | M4 | `preview`, `settle`, live route check and rollback | Done |
 | M5 | `cancel`, `expire`, `claim`, isolation, local demo, evidence | Done |
 | M6 | Testnet run per [docs/TESTNET.md](docs/TESTNET.md) | Done once: `evidence/testnet-20261215075822.md`. New runs need owner approval |
-| M7 | Keeper and flash seller for Blend V2 liquidations | Done on a local ledger. Testnet run needs owner approval |
+| M7 | Keeper and flash seller for Blend V2 liquidations | Done. Testnet record: `evidence/liquidation-testnet.md`. New runs need owner approval |
+| M8 | One feature on the site and in the README: the liquidation. Everything else was removed on 24 December | Done |
 
 ## SDK 30 facts that shaped the code
 
@@ -83,6 +84,8 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 - SAC failures surface as `Error(Contract, #n)` in the same code space as this contract's errors. For example SAC code 11 (`BalanceDeauthorizedError`) decodes as this crate's `BadQty` in a test client. Check which contract failed before mapping a code.
 - A contract cannot be entered twice in one call. Blend calls the receiver of a flash loan while the borrower is still on the stack, so the receiver must be a second contract.
 - Blend's pool turns errors of the asset contract into a plain VM trap. To show that an approval is the cause, compare with the same call without the transfer.
+- A transaction may only write as many bytes as its own simulation did. Buyers who deposit into the same order at the same time make each other fail, so clients deposit one after the other.
+- In the first ledger of a Blend auction there is no collateral on offer, and a withdrawal fails whatever the approvals are. Compare liquidators only when the lot is full.
 - Tests build `Env` with `capture_snapshot_at_drop: false`. Snapshot files on `/mnt/c` cost seconds per `Env`.
 - Use `CARGO_TARGET_DIR` on the Linux filesystem when the checkout lives on a Windows drive.
 

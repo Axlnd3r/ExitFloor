@@ -1,6 +1,22 @@
 # Evidence ledger
 
-Only results that were actually run are listed as done. Updated 23 December 2026.
+Only results that were actually run are listed as done. Updated 24 December 2026.
+
+## Verification on 24 December
+
+The site and the README were reduced to one feature, the liquidation. The simulator, exit check, plain sale and order desk were removed from the site. Their results below remain as history.
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| **Liquidation on the public testnet**, losing buyer A | One transaction in ledger 6410869: 776 tUSD from two buyers, 752.40 repaid to Blend's pool, 23.59 for a liquidator that started with nothing. [Record](evidence/liquidation-testnet.md) | Testnet transactions. [This one](https://stellar.expert/explorer/testnet/tx/f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114) and the next were also read back from Horizon and Stellar Expert |
+| **The same loan, liquidated directly** by a lender with cash but no approval | [Failed](https://stellar.expert/explorer/testnet/tx/2855efb701d2e9a4f85c693f3e64e9958ecf0b13aca420e2dc62f8cc8dcc5540) in ledger 6410868, five seconds earlier, with all of the collateral on offer. The same call with an approved receiver passes in simulation | Testnet transaction. On the local ledger the reason is visible: error 11 of the asset contract, receiver not authorized |
+| First attempt on testnet | [Stopped](https://github.com/Axlnd3r/ExitFloor/actions/runs/51484908543) when three buyers deposited at the same time. Each deposit makes the order bigger, and a transaction may only write as much as its simulation did. Buyers now deposit one after the other, and the local ledger enforces the limit | GitHub Actions run, reproduced on the local ledger |
+| Both ways on a local ledger, losing buyer A and losing buyer B | Passed | `scripts/e2e.sh` |
+| **Run it live** in Chrome, 1280 px and 390 px wide | The first run hung for a reason we did not find, probably a request without a time limit. The next 18 completed. Requests now have a limit and are repeated, and 6 more runs completed | Local ledger, not the public network |
+| **Watch the run** in Chrome, 1280, 1440, 900 and 390 px wide | 54 seconds, no console errors, no overflow | Local build |
+| Share of hours in which a BENJI request would have had to wait | 52% between 25 August and 23 December | `npm test`, computed from the measured opening hours |
+
+**Correction.** Until 23 December this file said that a direct liquidation was refused because of the missing approval. That check ran in the first ledger of the auction, when Blend offers no collateral yet, so it would have failed with an approval too. The check of 24 December runs at the end of the auction and replaces it.
 
 ## Verification on 23 December
 
@@ -13,7 +29,7 @@ Only results that were actually run are listed as done. Updated 23 December 2026
 | **Check my exits** in Chrome, 1280 px and 390 px wide | Three exits shown for BENJI and USDY, also for a simulated Friday evening. No console errors | Recorded Horizon answers, not a live read |
 | Blend liquidation, losing buyer A | A liquidator without cash or approval got 776 tUSD from the buyers, repaid the debt and kept the rest. 22.68 tBILL went back to the borrower. Keeper, flash seller and Outro ended at zero | `scripts/e2e.sh`, local ledger, Blend's published pool Wasm |
 | Blend liquidation, losing buyer B | 786 tUSD from the buyers | Same |
-| Direct liquidation by a lender with cash but no approval | Repaying is accepted, taking the collateral is refused | Same |
+| Direct liquidation by a lender with cash but no approval | Refused, but this check was flawed. See the correction above | Same |
 | Refusals of the keeper | Too early in the auction, debt not covered, gain below the minimum, two buyers lost, wrong caller: nothing moves | 10 host tests with Blend's pool Wasm |
 | Size of the liquidation transaction | 11.7 million instructions, 21 entries and 6 KB written | Simulation on the local ledger |
 | Blend's pool Wasm is the one on mainnet | Hash `a41fc53d…4ec1350e` for [the Fixed V2 pool](https://stellar.expert/explorer/public/contract/CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD) | Read on Stellar Expert |

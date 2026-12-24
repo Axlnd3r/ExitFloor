@@ -1,4 +1,4 @@
-import {Vector2, easeInOutCubic, easeOutCubic, clamp, map} from '@motion-canvas/core';
+import {easeInOutCubic, clamp} from '@motion-canvas/core';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 function surface(canvas) {
@@ -120,79 +120,4 @@ export function backdrop(canvas) {
   }
   let first=true;
   new ResizeObserver(()=>{draw(first);first=false}).observe(canvas);
-}
-
-// Cubic Bezier interpolation using Motion Canvas vectors. The stroke advances
-// only along a fill or refund. A revoked route never carries the token.
-function bezier(a,b,c,d,t) {
-  const mix = (x,y) => Vector2.lerp(x,y,t);
-  const mid = mix(b,c);
-  return mix(mix(mix(a,b),mid),mix(mid,mix(c,d)));
-}
-
-export function routeDiagram(canvas) {
-  let raf, state = 0;
-  const plans=[
-    ['600','200','0'], ['Revoked','On hold','On hold'],
-    ['Revoked','400','400'], ['594','0','192']
-  ];
-  function draw(animate) {
-    cancelAnimationFrame(raf);
-    const {ctx,width:w,height:h} = surface(canvas);
-    const refund=state===3;
-    const small=w<440;
-    const fromX=small?63:94;
-    const toX=w-(small?121:170);
-    const offset = new Vector2(fromX+25,h/2);
-    const start=performance.now();
-    function label(text,x,y,color='#f4e9ee',size=14,align='left'){
-      ctx.textAlign=align;
-      ctx.textBaseline='middle';
-      ctx.font=`500 ${size}px Inter, sans-serif`;
-      ctx.fillStyle=color;
-      ctx.fillText(text,x,y);
-    }
-    function paint(now){
-      const progress=animate && !reduced.matches ? clamp(0,1,(now-start)/1250) : 1;
-      const grow=easeOutCubic(progress);
-      ctx.clearRect(0,0,w,h);
-      for(let i=0;i<3;i++) {
-        const y=h/2+(i-1)*70;
-        const end=new Vector2(toX,y);
-        const a=new Vector2(map(offset.x,toX,.45),h/2);
-        const b=new Vector2(map(offset.x,toX,.55),y);
-        const data=plans[state][i], active=Number(data)>0;
-        const color=active?'#f785a2':'#665765';
-        ctx.beginPath();ctx.moveTo(offset.x,offset.y);
-        ctx.bezierCurveTo(a.x,a.y,b.x,b.y,end.x,end.y);
-        ctx.strokeStyle='#45343f';ctx.lineWidth=1.5;
-        ctx.setLineDash(active?[]:[4,5]);ctx.stroke();ctx.setLineDash([]);
-        if(active){
-          const t=easeInOutCubic(clamp(0,1,progress*1.4-.14*i));
-          ctx.beginPath();ctx.moveTo(offset.x,offset.y);
-          for(let j=1;j<=60;j++){
-            const p=bezier(offset,a,b,end,t*j/60);
-            ctx.lineTo(p.x,p.y);
-          }
-          ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
-          const point=bezier(offset,a,b,end,t);
-          dot(ctx,point.x,point.y,9,'#e9255545');
-          dot(ctx,point.x,point.y,3.5,'white');
-        }
-        dot(ctx,end.x,y,4,color);
-        label(`Buyer ${'ABC'[i]}`,end.x+12,y-10,'#e8e1ea',small?13:15);
-        label(active || data==='0' ? data+(refund?' tUSD':' tBILL') : data,end.x+12,y+11,
-          data==='Revoked'?'#ffafbe':'#bcb4c2',small?12:14);
-      }
-      dot(ctx,offset.x,offset.y,10+grow*5,'#451125');
-      dot(ctx,offset.x,offset.y,6,'#ffb8c8');
-      label(refund?'Escrow':'Seller',offset.x-26,h/2-11,'#fff',small?13:15,'right');
-      label(refund?'786 tUSD':'800 tBILL',offset.x-26,h/2+11,'#d8bcc8',small?12:14,'right');
-      if(progress<1) raf=requestAnimationFrame(paint);
-    }
-    paint(start);
-  }
-  new ResizeObserver(()=>draw(false)).observe(canvas);
-  document.fonts.ready.then(()=>draw(false));
-  return index=>{state=index;draw(true)};
 }

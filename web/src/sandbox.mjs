@@ -12,6 +12,21 @@ const PATIENCE=20;
 
 export const digest=bytes=>[...hash(bytes)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 
+// One lost answer must not end a run of twenty minutes. Every call here may be repeated:
+// reads change nothing, and a signed transaction can enter the ledger only once.
+const CALLS=['getLatestLedger','getAccount','getLedgerEntries','simulateTransaction','sendTransaction','getTransaction'];
+const BUSY=-32004;
+const lost=error=>error instanceof TypeError || error?.code===BUSY || /timeout|timed out|network error|status code (429|5\d\d)/i.test(error?.message);
+export function steady(rpc,pause){
+  return Object.fromEntries(CALLS.map(name=>[name,async(...args)=>{
+    for(let attempt=1;;attempt++){
+      try{return await rpc[name](...args)}
+      catch(error){if(!lost(error) || attempt===PATIENCE) throw error}
+      await new Promise(resolve=>setTimeout(resolve,pause));
+    }
+  }]));
+}
+
 // Send once, then poll. The caller decides what a FAILED receipt means.
 export async function broadcast(rpc,signed,onHash=()=>{},tries=40,pause=1500){
   const sent=await rpc.sendTransaction(signed);
@@ -29,7 +44,7 @@ export async function broadcast(rpc,signed,onHash=()=>{},tries=40,pause=1500){
 
 export class Sandbox{
   constructor({rpc,friendbot=FRIENDBOT,roles,onStep=()=>{},pause=1500}){
-    Object.assign(this,{rpc,friendbot,onStep,pause});
+    Object.assign(this,{rpc:steady(rpc,pause),friendbot,onStep,pause});
     this.keys=Object.fromEntries(roles.map(role=>[role,Keypair.random()]));
     this.base=new Asset('tBILL',this.id('issuer'));
     this.quote=new Asset('tUSD',this.id('cash'));

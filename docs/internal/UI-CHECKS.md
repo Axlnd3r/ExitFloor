@@ -1,5 +1,7 @@
 # UI checks of 21 December 2026
 
+> Written for the earlier interface with a simulator and an order desk. The site was reduced to the liquidation on 24 December 2026.
+
 This list describes the interface before the live sale and asset check were added.
 
 ## Stellar Testnet app · 21 December 2026

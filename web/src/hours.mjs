@@ -73,5 +73,9 @@ export function describeRecord(record){
     overDay:slow.filter(h=>h>24).length,weekend:weekend.length,weekendAtOnce:weekend.filter(r=>!r.settled).length,
     days:new Set(record.map(r=>newYork(r.requested).day.getTime())).size};
 }
-// What a buyer asks for bridging a wait, as a share of the price, for a yearly return.
-export const bridgeCost=(hours,yearly=.1)=>yearly*hours/8760;
+// The share of hours in which a request has to wait.
+export function closedShare(from,to){
+  let closed=0, all=0;
+  for(let time=from.getTime();time<to.getTime();time+=HOUR,all++) if(!redemption(new Date(time)).open) closed++;
+  return closed/all;
+}
