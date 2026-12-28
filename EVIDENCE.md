@@ -2,6 +2,19 @@
 
 Only results that were actually run are listed as done. Updated 28 December 2026.
 
+## A second order, 28 December
+
+The liquidation below came after BENJI had opened again. This order is there to repeat it while the fund is closed.
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| **A second order locked on the public testnet** | 800 tBILL locked in [ledger 6482535](https://stellar.expert/explorer/testnet/tx/55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81), open until 2 January, 04:38 UTC. Blend [refused 801](https://stellar.expert/explorer/testnet/tx/500ab369c35ce0bf1e0301387f0b4eb6136767e9897f590aded3c2ed8d15fa69). The price falls on 28 December at 22:05 UTC. [Record](evidence/outro-order-2-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52232964214). All 13 that the record links to were read back from Horizon: 12 successful, 1 failed as intended |
+| Is that pool covered? | `check-order.mjs`: 800 tBILL can be sold for 776.00 tUSD with buyer A and the desk lost. The Wasm on the ledger equals this repository | Read from testnet |
+| The liquidation with that order | **Not done yet.** Planned between 22:10 UTC on 28 December and 05:00 UTC on 29 December, started by hand | |
+| The recorder takes the name of an order | 3 end-to-end tests passed. The four contracts were built with the same hashes as before | `scripts/e2e.sh`, WSL2 Ubuntu, local ledger |
+
+**Correction.** The records said that a step with several transactions links to the last one. In some setup steps the link leads to an earlier one, while the ledger is that of the last. The sentence is fixed in all records. The recorded data is unchanged.
+
 ## The order of 24 December was used, 28 December
 
 | Check | Result | Kind |

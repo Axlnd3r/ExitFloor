@@ -41,4 +41,4 @@ The pool's Wasm is Blend's own. Price feed, backstop figures and desk come from 
 | Issuer freezes the redemption desk | Done. A pool that relied on this desk alone would be stuck now. | 6416335 | [`e06ec3ed5f27…`](https://stellar.expert/explorer/testnet/tx/e06ec3ed5f279a91df46740a0e74ffd03c08dd8578a562d2cfd7d2a3b92db94e) |
 | The price of tBILL falls to 0.97 | Done. Announced for 2026-12-28 04:00 UTC. The price feed does it on its own. | 6416336 | [`ddb7a33b9750…`](https://stellar.expert/explorer/testnet/tx/ddb7a33b9750d17c04992d292ab0378542a8907f54d5a5dd18fdedec2d316365) |
 
-Steps with several transactions link to the last one.
+A step with several transactions shows the ledger of its last one, and its link may lead to an earlier one.

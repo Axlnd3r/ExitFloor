@@ -35,11 +35,11 @@ test('the written report and the README show the recorded run',async()=>{
   assert.equal(await text('evidence/liquidation-testnet.md'),report(record));
   for(const part of [hash,refused.hash,short(repaid),wait(issuer.hours)]) assert.ok(readme.includes(part),`README.md should show ${part}`);
 });
-test('the locked order runs the contracts of this repository and is reported as recorded',async()=>{
-  const locked=JSON.parse(await text('evidence/outro-order-testnet.json')), {order,steps,wasm}=locked;
+for(const name of ['outro-order-testnet','outro-order-2-testnet']) test(`${name} runs the contracts of this repository and is reported as recorded`,async()=>{
+  const locked=JSON.parse(await text(`evidence/${name}.json`)), {order,steps,wasm}=locked;
   const shipped=Object.fromEntries(Object.entries(await readCodes()).map(([name,code])=>[name,digest(code)]));
   assert.deepEqual(wasm,shipped);
-  assert.equal(await text('evidence/outro-order-testnet.md'),orderReport(locked));
+  assert.equal(await text(`evidence/${name}.md`),orderReport(locked));
   // First the way out, then the loan. Only one step was meant to be refused.
   const at=name=>steps.findIndex(step=>step.name===name);
   assert.ok(at('arm')<at('cap') && at('cap')<at('loan') && at('loan')<at('lose'));
@@ -54,6 +54,7 @@ test('strangers used that order days later, and the README says so',async()=>{
   const locked=await read('outro-order-testnet'), used=await read('outro-liquidation-testnet'), readme=await text('README.md');
   const {hash,ledger,refused,received,repaid,gain,size,left,desk}=used.result;
   assert.equal(await text('evidence/outro-liquidation-testnet.md'),liquidationReport(locked,used));
+  assert.ok(liquidationReport(locked,used,'another-order').includes('[locked](another-order.md)'),'a report links to the order it used');
   assert.equal(BigInt(received),BigInt(repaid)+BigInt(gain));
   assert.deepEqual([size+left,desk],[locked.order.size,false]);
   assert.ok(ledger>refused.ledger && ledger-refused.ledger<10,'both ways ran within a minute of each other');

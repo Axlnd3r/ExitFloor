@@ -7,6 +7,7 @@
 // The second part gets nothing but the file, and the file holds nothing but public facts. No
 // key outlives its part. Both send transactions and need owner approval, see AGENTS.md.
 import {readFile, writeFile} from 'node:fs/promises';
+import {basename} from 'node:path';
 import {Guard, Liquidation} from './src/liquidation.mjs';
 import {digest, network} from './src/sandbox.mjs';
 import {liquidationReport, orderReport} from './src/record.mjs';
@@ -40,5 +41,5 @@ if(part==='lock'){
   const locked=JSON.parse(await readFile(file,'utf8'));
   const done=await new Liquidation({...shared,order:locked.order}).run();
   const result=Object.fromEntries(Object.entries(done).map(([key,value])=>[key,typeof value==='bigint'?String(value):value]));
-  await save(extra,{...facts,result,steps},record=>liquidationReport(locked,record));
+  await save(extra,{...facts,result,steps},record=>liquidationReport(locked,record,basename(file,'.json')));
 }

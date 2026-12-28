@@ -1,0 +1,165 @@
+{
+ "network": "Stellar testnet",
+ "started": "2026-12-28T05:37:22.132Z",
+ "order": {
+  "issuer": "GBKF4AI4UOEJXPMLSJTURI7BGZNMXGYNDVTEOONCGNPG3SP6NC2AK23M",
+  "cash": "GBP2PCG56K4UXQNONYH6GN5SGA6O77VEEKCB4FPGDOY5QGBG5FF4265P",
+  "pool": "CCJR2DVGH7ETBAPOV2XBGPTQVMMGCODVRSYR52H45D6QLSIQGHOMVI42",
+  "keeper": "CCGW7LHHOUKTA6YQWQCYL6N2IKVGRNGDJLF32Z3ZVYWMC6UDJPEJWBZG",
+  "seller": "CDYMZTE2Z65NMWIJ7NSPJ237JAYYC7FEMYOGXBBMDCIJJPJWGTSMCAAU",
+  "outro": "CAW62C3YN6LPFAMED4YGQV6UCAXH7NOME3ODVHVMWUDE47UYLEGHJ62K",
+  "desk": "CBQSVEAAJSJ3BEY3MVRDWAYDNXSNN2G7Z6HFN5QZLBRCNVZMUPOWHEB3",
+  "stage": "CBU4CMQ5TUZJHOWRTR66P4GSIIYOLAH7Y2MNRAICN5ATWRURDJVLWAKA",
+  "nonce": 1,
+  "size": 800,
+  "expires": 1798864711,
+  "falls": 1798495500,
+  "borrower": "GBVJLL5KKROTFFC5356FVNCHDMGG63GSX326PXO2HM5J4UMIQ7MOX7BG",
+  "buyers": {
+   "a": "GDSQ5RFVHIGFU5N5BVJYROFXMYHL7UTU7O4G36DXXYIJDDRQYDS4SEGH",
+   "b": "GAKUQ6UQT4ZJIL4P3V2DOVTJ4XXLRM6JHCF25LRVL7ZQOOECNQHB765H",
+   "c": "GDBNG2NXDCQGIG5RH45W5PURTYJIBXZTQ6FAQERTP6JRPKGC2UJQAKBW"
+  }
+ },
+ "wasm": {
+  "exitfloor": "f39d9bf007e62cba5296315981d01b52ac9e60e1da384ac0ffaa4d22a1068058",
+  "keeper": "eda2950917bd5b7f972e807d743ded76bcde3ac606527c2edc8e0bef738495b6",
+  "seller": "77d7219b085cfdaaef900c82db3e01d725eae68cf7a6d51f1dca83e3ec395ecc",
+  "stage": "0523d603b792e67845f3e8b3dff5ef09eb3b80b6633f6f4c6a19ff32982b5288",
+  "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e"
+ },
+ "steps": [
+  {
+   "name": "fund-issuer",
+   "title": "Create throwaway accounts",
+   "state": "done",
+   "note": "Friendbot paid the fees. 8 new accounts, and no key is stored.",
+   "at": 5
+  },
+  {
+   "name": "assets",
+   "title": "Issue a gated asset",
+   "state": "done",
+   "note": "Only the borrower and three buyers may hold tBILL.",
+   "hash": "ca1ab3c8955bbe3300f075902ef1f91cf03c31bf148236dee7df5bc6fccc3e93",
+   "ledger": 6482518,
+   "at": 10
+  },
+  {
+   "name": "code",
+   "title": "Check that the contracts are on the network",
+   "state": "done",
+   "note": "All five were there already.",
+   "ledger": 6482518,
+   "at": 10
+  },
+  {
+   "name": "pool",
+   "title": "Deploy a private Blend V2 pool",
+   "state": "done",
+   "note": "The same Wasm as Blend’s Fixed V2 pool on mainnet. The price feed is ours, so that the price can fall.",
+   "hash": "60003ab76dc86fceb3d5882adc25e31946be12a67d6cb995c280229bade6e88e",
+   "ledger": 6482524,
+   "at": 41
+  },
+  {
+   "name": "keeper",
+   "title": "Deploy the keeper and its flash seller",
+   "state": "done",
+   "note": "They know one redemption desk, which pays 0.999. It is a stand-in.",
+   "hash": "413f92abb8a01b13bee1aea63a57d09e2f104751e0ed8c42bd163f37d5c25b16",
+   "ledger": 6482526,
+   "at": 50
+  },
+  {
+   "name": "approve",
+   "title": "Issuer approves the pool, the desk and the two contracts",
+   "state": "done",
+   "note": "Once per pool. No liquidator needs an approval of its own.",
+   "hash": "91681048156c082ab49e7f1202fbdb93f7cdb19fd8642b739aab37dbf46e1e65",
+   "ledger": 6482530,
+   "at": 70
+  },
+  {
+   "name": "lineup",
+   "title": "Line up buyers at 0.97 tUSD or better",
+   "state": "done",
+   "note": "An Outro order. There is no loan yet, and the pool holds no tBILL.",
+   "hash": "8a57f36c9872a1d4c4c8eb945ed49079d0479dfbb462950f74f7f350f4373bf4",
+   "ledger": 6482531,
+   "at": 75
+  },
+  {
+   "name": "bids",
+   "title": "Three approved buyers deposit cash",
+   "state": "done",
+   "note": "A 600 at 0.99, B 400 at 0.98, C 600 at 0.96.",
+   "hash": "63ff3758fb3bbd82cfccdc1adbe623ab08ae5c00d0bc7d05f3f9c2be1c283074",
+   "ledger": 6482534,
+   "at": 91
+  },
+  {
+   "name": "arm",
+   "title": "Lock the size that survives losing any one buyer",
+   "state": "done",
+   "note": "800 tBILL can be sold at any hour, for any loan of the pool. Nobody can withdraw this before the deadline.",
+   "hash": "55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81",
+   "ledger": 6482535,
+   "at": 96
+  },
+  {
+   "name": "cap",
+   "title": "Let the pool take 800 tBILL and no more",
+   "state": "done",
+   "note": "The pool’s own supply cap, set to the size that is proven to have a way out.",
+   "hash": "6e34ba6c32b95f189579cb3f5243901e69cc1252404f01f003d80bbcef7314dd",
+   "ledger": 6482540,
+   "at": 120
+  },
+  {
+   "name": "over",
+   "title": "Offer the pool 801 tBILL",
+   "state": "refused",
+   "note": "Blend refuses the one unit that could not be sold.",
+   "hash": "500ab369c35ce0bf1e0301387f0b4eb6136767e9897f590aded3c2ed8d15fa69",
+   "ledger": 6482541,
+   "at": 125
+  },
+  {
+   "name": "loan",
+   "title": "Borrow 700 tUSD against 800 tBILL",
+   "state": "done",
+   "note": "A healthy loan at a price of 1.00.",
+   "hash": "d6c8cc1ceb264712bfa11738b32054b12deec7f28692b1c109f65e22bb52d0b4",
+   "ledger": 6482543,
+   "at": 134
+  },
+  {
+   "name": "lose",
+   "title": "Issuer withdraws buyer A’s approval",
+   "state": "done",
+   "note": "A can no longer receive tBILL.",
+   "hash": "c81605d3b609d13a9620d47f4e706a7fb10ef73f85a50bce14408501b14f8903",
+   "ledger": 6482544,
+   "at": 141
+  },
+  {
+   "name": "freeze",
+   "title": "Issuer freezes the redemption desk",
+   "state": "done",
+   "note": "A pool that relied on this desk alone would be stuck now.",
+   "hash": "988a749a311364054fe20a5974f2e12b951312c4d065e7253f8dd7b3e88882a9",
+   "ledger": 6482545,
+   "at": 146
+  },
+  {
+   "name": "announce",
+   "title": "The price of tBILL falls to 0.97",
+   "state": "done",
+   "note": "Announced for 2026-12-28 22:05 UTC. The price feed does it on its own.",
+   "hash": "7f612f08d6a3224f101df1d63ca466df5c06a9f4ae666969f7ab7aeb5bb328ae",
+   "ledger": 6482546,
+   "at": 150
+  }
+ ]
+}

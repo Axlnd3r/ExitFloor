@@ -49,4 +49,4 @@ The pool's Wasm is Blend's own. The price feed and the pool's backstop figures c
 | Liquidate, sell and repay in one transaction | Done. Buyers paid 776.00 tUSD. Blend got 752.400535 back. | 6410869 | [`f4f19cfc5b01…`](https://stellar.expert/explorer/testnet/tx/f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114) |
 | Buyers take back unused cash | Done. A 594.00, C 192.00 tUSD. | 6410871 | [`ee1691aa19b2…`](https://stellar.expert/explorer/testnet/tx/ee1691aa19b2933e76b7231d240250f06ea05b677aded8158ed6e0b819388821) |
 
-Steps with several transactions link to the last one. After the run the script read the balances back: the keeper, the flash seller and Outro held nothing, and the keeper had no position left in the pool.
+A step with several transactions shows the ledger of its last one, and its link may lead to an earlier one. After the run the script read the balances back: the keeper, the flash seller and Outro held nothing, and the keeper had no position left in the pool.

@@ -12,7 +12,7 @@ Everything here uses Stellar **testnet**, throwaway accounts and test assets. Ne
 
 The second part gets only the file of the first one, and that holds nothing but public facts. Keys exist in memory while a part runs and are never written down. Both parts write a `.json` and a `.md` file and stop at the first step that does not go as intended.
 
-The workflow [Record Outro on testnet](../.github/workflows/record.yml) runs the same commands on GitHub, so that the log and the record come from a machine that nobody edits. It liquidates with the order that is published in `evidence/`.
+The workflow [Record Outro on testnet](../.github/workflows/record.yml) runs the same commands on GitHub, so that the log and the record come from a machine that nobody edits. It liquidates with an order that is published in `evidence/`, and asks for the name of its files.
 
 A transaction that is meant to fail is really sent and recorded as failed. To send it, the script simulates a call that passes and differs only in its arguments.
 

@@ -51,7 +51,7 @@ The pool's Wasm is Blend's own. The price feed and the pool's backstop figures c
 | --- | --- | ---: | --- |
 ${record.steps.map(s=>`| ${s.title} | ${state[s.state]}. ${s.note ?? ''} | ${s.hash?s.ledger:''} | ${s.hash?tx(s.hash):s.name==='fund'?'By Friendbot':'Nothing sent'} |`).join('\n')}
 
-Steps with several transactions link to the last one. After the run the script read the balances back: the keeper, the flash seller and Outro held nothing, and the keeper had no position left in the pool.
+A step with several transactions shows the ledger of its last one, and its link may lead to an earlier one. After the run the script read the balances back: the keeper, the flash seller and Outro held nothing, and the keeper had no position left in the pool.
 `;
 }
 
@@ -63,7 +63,7 @@ const stepTable=steps=>`| Step | Result | Ledger | Transaction |
 | --- | --- | ---: | --- |
 ${steps.map(s=>`| ${s.title} | ${outcomes[s.state]}. ${s.note ?? ''} | ${s.hash?s.ledger:''} | ${s.hash?txLink(s.hash):s.name.startsWith('fund')?'By Friendbot':'Nothing sent'} |`).join('\n')}
 
-Steps with several transactions link to the last one.`;
+A step with several transactions shows the ledger of its last one, and its link may lead to an earlier one.`;
 const contractNames={pool:'Blend V2 pool',keeper:'Keeper',seller:'Flash seller',outro:'Outro order book',
   desk:'Redemption desk (stand-in)',stage:'Price feed (staged)'};
 const lockedAt=record=>new Date(Date.parse(record.started)+record.steps.find(s=>s.name==='arm').at*1000);
@@ -90,14 +90,15 @@ ${stepTable(steps)}
 `;
 }
 
-export function liquidationReport(locked,record){
+// `file` is the name of the order's report, which lies next to this one.
+export function liquidationReport(locked,record,file='outro-order-testnet'){
   const {order}=locked, {hash,ledger,refused,size,left,received,repaid,gain,surplus,desk}=record.result;
   const at=new Date(Date.parse(record.started)+record.steps.find(s=>s.name==='liquidate').at*1000);
   const issuer=redemption(at), waited=(at-lockedAt(locked))/3600000;
   const amount=value=>money(BigInt(value));
   return `# One bad loan, three ways out
 
-${record.network}, ${inUTC(at)}, ${wait(waited)} after the order was [locked](outro-order-testnet.md). Written by \`web/record.mjs liquidate\` with accounts that did not exist when the order was made.
+${record.network}, ${inUTC(at)}, ${wait(waited)} after the order was [locked](${file}.md). Written by \`web/record.mjs liquidate\` with accounts that did not exist when the order was made.
 
 | Way out | What happened |
 | --- | --- |

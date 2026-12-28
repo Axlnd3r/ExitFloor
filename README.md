@@ -51,16 +51,18 @@ In the first version somebody had to line up the buyers after the loan had gone 
 
 What this run does not show: we had planned it for 04:17, while the fund was still closed. GitHub's schedule did not start it, so somebody did at 05:09. By then it was past midnight in New York, and BENJI takes requests again. The run of 23 December [above](#one-bad-loan-three-ways-out) was made while the fund was closed.
 
-Anyone can ask the ledger whether the pool is covered:
+So there is a **second order**, [locked](evidence/outro-order-2-testnet.md) on 28 December at 05:38 UTC in [ledger 6,482,535](https://stellar.expert/explorer/testnet/tx/55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81) with new accounts and a new pool. Its loan [goes bad](https://stellar.expert/explorer/testnet/tx/7f612f08d6a3224f101df1d63ca466df5c06a9f4ae666969f7ab7aeb5bb328ae) at 22:05 UTC, five minutes after BENJI closes by its measured hours. We plan to liquidate it before 05:00 UTC, when the fund takes requests again, and will record the result here.
+
+Anyone can ask the ledger whether a pool is covered. This asks about the second order:
 
 ```sh
-cd web && npm ci && node check-order.mjs CBKSSWPCEYHZMNAJQMQ45LVGRZCJDSJKAFD3FUURWXDT7AABL2UHJBXL 1
+cd web && npm ci && node check-order.mjs CCGW7LHHOUKTA6YQWQCYL6N2IKVGRNGDJLF32Z3ZVYWMC6UDJPEJWBZG 1
 ```
 
-This was the answer on 28 December at 00:47 UTC, before the loan went bad:
+This was the answer on 28 December at 05:39 UTC, before the loan goes bad:
 
 ```
-Order   800 tBILL left to sell at 0.97 or better on average, until 2026-12-29 08:40 UTC
+Order   800 tBILL left to sell at 0.97 or better on average, until 2027-01-02 04:38 UTC
 Buyers  approved: B and C. Lost: A
 Desk    frozen
 Pool    holds 800 tBILL and may take up to 800
@@ -69,9 +71,9 @@ Code    the same Wasm as in this repository
 COVERED. The buyers who are left can take 800 tBILL now, for 776.00.
 ```
 
-The exit code says the same, so a cron job can raise the alarm. After the liquidation the answer was `COVERED. The buyers who are left can take 283 tBILL now, for 271.68. The pool may still take in more than that, so line up a new order.` The order ends on 29 December at 08:40 UTC. After that the command says that it is over.
+The exit code says the same, so a cron job can raise the alarm. The order ends on 2 January at 04:38 UTC. After that the command says that it is over. About the first order, after its liquidation, the answer was `COVERED. The buyers who are left can take 283 tBILL now, for 271.68. The pool may still take in more than that, so line up a new order.`
 
-The contracts of this order, all on Stellar testnet:
+The contracts of the first order, all on Stellar testnet:
 
 | Contract | ID |
 | --- | --- |
@@ -80,7 +82,7 @@ The contracts of this order, all on Stellar testnet:
 | Flash seller | [`CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV`](https://stellar.expert/explorer/testnet/contract/CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV) |
 | Blend V2 pool | [`CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR`](https://stellar.expert/explorer/testnet/contract/CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR) |
 
-The records of [the order](evidence/outro-order-testnet.md) and [the liquidation](evidence/outro-liquidation-testnet.md) add the staged price feed and desk, every transaction and the hash of each contract's code. The run of 23 December has [its own contracts](evidence/liquidation-testnet.md).
+The records of [the order](evidence/outro-order-testnet.md) and [the liquidation](evidence/outro-liquidation-testnet.md) add the staged price feed and desk, every transaction and the hash of each contract's code. The [second order](evidence/outro-order-2-testnet.md) and the run of 23 December have [their own contracts](evidence/liquidation-testnet.md).
 
 ## How to run
 
