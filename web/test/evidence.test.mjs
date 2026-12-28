@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {readCodes} from '../codes.mjs';
 import {BLEND_POOL} from '../src/liquidation.mjs';
-import {orderReport, report, short, summary, wait} from '../src/record.mjs';
+import {liquidationReport, orderReport, report, short, summary, wait} from '../src/record.mjs';
 import {digest} from '../src/sandbox.mjs';
 import {redemption} from '../src/hours.mjs';
 import {summarize} from '../../tools/permission_history.mjs';
@@ -48,6 +48,17 @@ test('the locked order runs the contracts of this repository and is reported as 
   assert.equal(redemption(new Date(order.falls*1000)).open,false);
   assert.ok(order.falls<order.expires);
   assert.ok((await text('README.md')).includes(steps[at('arm')].hash),'README.md should link to the locked order');
+});
+test('strangers used that order days later, and the README says so',async()=>{
+  const read=async name=>JSON.parse(await text(`evidence/${name}.json`));
+  const locked=await read('outro-order-testnet'), used=await read('outro-liquidation-testnet'), readme=await text('README.md');
+  const {hash,ledger,refused,received,repaid,gain,size,left,desk}=used.result;
+  assert.equal(await text('evidence/outro-liquidation-testnet.md'),liquidationReport(locked,used));
+  assert.equal(BigInt(received),BigInt(repaid)+BigInt(gain));
+  assert.deepEqual([size+left,desk],[locked.order.size,false]);
+  assert.ok(ledger>refused.ledger && ledger-refused.ledger<10,'both ways ran within a minute of each other');
+  assert.ok(Date.parse(used.started)-Date.parse(locked.started)>90*3600000,'more than 90 hours apart');
+  for(const part of [hash,refused.hash,short(repaid),`${left} tBILL`]) assert.ok(readme.includes(part),`README.md should show ${part}`);
 });
 test('withdrawals inside the approving transaction are counted apart',()=>{
   const at=h=>new Date(Date.UTC(2026,9,1,h)).toISOString();

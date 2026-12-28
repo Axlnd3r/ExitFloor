@@ -1,6 +1,7 @@
 name: Record Outro on testnet
 # Two parts that may lie days apart. Both send real testnet transactions with throwaway
-# accounts. The second part knows only what the first one published in evidence/.
+# accounts. The second part knows only what the first one published in evidence/. Both are
+# started by hand: GitHub did not start our schedule of 28 December.
 on:
   workflow_dispatch:
     inputs:
@@ -11,9 +12,6 @@ on:
       falls:
         description: For a new order, when the price of tBILL falls
         default: 2026-12-28T04:00Z
-  # Monday morning in Asia, Sunday night in New York. Nobody has to start it.
-  schedule:
-    - cron: '17 4 28 12 *'
 
 permissions:
   contents: read

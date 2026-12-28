@@ -44,7 +44,7 @@ Then open <http://127.0.0.1:4178> and press **Watch the run**. It needs Node.js 
 | `web/record.mjs` | Locks an order on testnet, or liquidates with a recorded one. Needs owner approval. Workflow: `record.yml` |
 | `web/check-order.mjs` · `web/src/check.mjs` | Compares a pool with its order on the ledger. Reads only |
 | `evidence/liquidation-testnet.json` · `.md` | The recorded run of 23 December, with version 1 of the contracts. The page replays the JSON, and a test compares both files and the README |
-| `evidence/outro-order-testnet.json` · `.md` | The order that was locked on 24 December with the contracts of this repository. `record.yml` liquidates with it |
+| `evidence/outro-order-testnet.json` · `outro-liquidation-testnet.json`, each with its `.md` | The order that was locked on 24 December with the contracts of this repository, and the liquidation that used it on the 28th |
 | `web/src/hours.mjs` · `week.js` | Opening hours of BENJI redemptions and the chart of all recorded requests |
 | `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
 | `scripts/e2e.sh` | Runs the browser's liquidation against the compiled contracts on `tools/localnet` |
@@ -73,7 +73,7 @@ stellar contract build --locked
 
 The web app has its own gates: `npm test` in `web/` and `bash scripts/e2e.sh`.
 
-The contracts in `web/wasm/` belong to a locked order on testnet. Any change of contract code, also of a doc comment on an exported item, changes their hashes and separates the repository from that order.
+The contracts in `web/wasm/` belong to the recorded order on testnet. Any change of contract code, also of a doc comment on an exported item, changes their hashes and separates the repository from that order.
 
 Report the real output of each gate. Record new results in `EVIDENCE.md`.
 
@@ -90,7 +90,7 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 | M6 | Testnet run per [docs/TESTNET.md](docs/TESTNET.md) | Done once: `evidence/testnet-20261215075822.md`. New runs need owner approval |
 | M7 | Keeper and flash seller for Blend V2 liquidations | Done. Testnet record: `evidence/liquidation-testnet.md`. New runs need owner approval |
 | M8 | One feature on the site and in the README: the liquidation. Everything else was removed on 24 December | Done |
-| M9 | Standing orders: locked up to five days ahead, usable by anyone, in parts, final. Desk first, pool cap, check for operators | Done. Order locked on testnet on 24 December, liquidation on 28 December |
+| M9 | Standing orders: locked up to five days ahead, usable by anyone, in parts, final. Desk first, pool cap, check for operators | Done. Order locked on testnet on 24 December, used on 28 December |
 
 ## SDK 30 facts that shaped the code
 

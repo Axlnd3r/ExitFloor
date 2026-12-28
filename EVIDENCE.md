@@ -2,6 +2,14 @@
 
 Only results that were actually run are listed as done. Updated 28 December 2026.
 
+## The order of 24 December was used, 28 December
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| **Strangers cleared the loan with the order that had waited for them** | 91 h 45 min after the lock, the direct way [failed](https://stellar.expert/explorer/testnet/tx/c6a96f170ecbd3f905d81cf5b86bb85de57becd05c4d61683c8ccda7d0ddd150) in ledger 6482377 and Outro [repaid](https://stellar.expert/explorer/testnet/tx/dbebaa2b89ed91e54b6371930acf263ca3ccea5bac51cee337199b8979a8474c) 490.0962136 tUSD in ledger 6482383. 517 tBILL were sold for 504.32 tUSD, with buyer A and the desk lost. [Record](evidence/outro-liquidation-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52229288110). Both were also read back from Horizon: one failed, one successful |
+| Is the pool still covered? | `check-order.mjs`: the pool holds 281 tBILL, and the 283 that are left of the order can be sold for 271.68 tUSD | Read from testnet in the same run |
+| Was the fund closed? | **Not any more.** The run was planned for 04:17 UTC. GitHub's schedule did not start it, and it was started by hand at 05:09 UTC. That is after midnight in New York, when BENJI takes requests again by [our own measurement](evidence/benji-redemptions-20261223.md). Only the run of 23 December shows a closed fund | Until today the README said that BENJI opens at 7:31 AM. That is when requests from the night before are paid. It was our mistake |
+
 ## Verification on 28 December
 
 Commit `c236efe` was cloned into an empty folder and checked as a stranger would do it.
@@ -24,7 +32,7 @@ An order is now locked before anything goes wrong, lasts up to five days, can be
 | --- | --- | --- |
 | **An order locked on the public testnet**, for a loan that goes bad four days later | 800 tBILL locked in [ledger 6416325](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7), before the pool held any. The pool's cap was set to 800, and Blend [refused 801](https://stellar.expert/explorer/testnet/tx/d46de95981ca437ea9a1822e34d09f8a7ec95022855d178fc0cb776eb4de82b4) in ledger 6416331. [Record](evidence/outro-order-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/51557556465). Both were also read back from Horizon: one successful, one failed |
 | Is that pool covered? | `check-order.mjs`: 800 tBILL can be sold for 776.00 tUSD with buyer A and the desk lost. The Wasm on the ledger equals this repository | Read from testnet in the same run |
-| The liquidation with that order | **Not done yet.** Scheduled for 28 December, 04:17 UTC | |
+| The liquidation with that order | Done on 28 December, see above | Testnet transaction |
 | Rehearsal: the same two commands with 0.1, 1, 3.77 and 4.6 days in between | 517 tBILL sold for 504.32 tUSD each time, 490.00 to 490.12 repaid, 283 left for the next loan | Local ledger |
 | Contract gates | 87 tests: 52 for the order book, 35 for the liquidation in Blend's published pool Wasm. Model check, formatting, Clippy and build | `scripts/check.sh`, also in [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) |
 | Every way to split a safe size | 320,224 sales on 1,728 small books, any one buyer missing each time: always filled, never below the floor on average | `cargo test` |
