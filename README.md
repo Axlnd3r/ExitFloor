@@ -2,9 +2,9 @@
 
 **Liquidate a loan against a gated fund, even when the fund is closed.**
 
-Tokenized funds such as Franklin Templeton's BENJI only move between wallets that the issuer has approved, and the issuer [pays out cash only in business hours](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). That makes them poor collateral. When a loan goes bad at night, a liquidator without approval cannot take the collateral, and one with approval cannot turn it into cash before the fund opens.
+Stellar carries [more than $5 billion](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) of tokenized real-world assets. When [RedStone counted in October](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/), about 0.1% of them backed a loan. One reason is the exit. Funds such as Franklin Templeton's BENJI only move between wallets that the issuer has approved, and the issuer [pays out cash only in business hours](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). When a loan goes bad at night, a liquidator without approval cannot take the collateral, and one with approval cannot turn it into cash before the fund opens.
 
-Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready beforehand. Three approved buyers deposit cash into one order, and the size that can be sold even without any one of them is locked. From then on nobody can withdraw it. When a loan goes bad, **anyone** can clear it in one transaction that takes the loan over, sells the collateral to those buyers and repays the pool. Whoever sends it needs no cash and no approval.
+Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready beforehand. **Before the pool accepts one unit of the fund, the cash to sell it is already locked. Nobody can pull it out before the deadline, and it still covers the pool if any one of the three buyers is lost.** When a loan goes bad, **anyone** can clear it in one transaction that takes the loan over, sells the collateral to those buyers and repays the pool. Whoever sends it needs no cash and no approval.
 
 [Open the app](https://axlnd3r.github.io/ExitFloor/) · [The recorded liquidation](evidence/liquidation-testnet.md) · [The order that waits for Monday](evidence/outro-order-testnet.md) · [What was checked](EVIDENCE.md)
 
@@ -16,9 +16,9 @@ Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready b
 | --- | --- | --- |
 | Does it work? | A bad loan on Blend's own pool contract was repaid by an account without cash or approval, five seconds after the usual way had failed | [Repaid](https://stellar.expert/explorer/testnet/tx/f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114) · [Failed](https://stellar.expert/explorer/testnet/tx/2855efb701d2e9a4f85c693f3e64e9958ecf0b13aca420e2dc62f8cc8dcc5540) · **Watch the run** in the app |
 | Does it work while nobody watches? | One order was locked on 24 December, for a loan that goes bad on Monday the 28th. Accounts that do not exist yet will clear it | [Locked](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7) · [the plan](#one-order-for-the-whole-weekend) |
-| Is it new on Stellar? | RedStone's report of October 2026 names a liquidation among pre-approved buyers as what is missing on Stellar | [Compared with five other ways](#other-ways-to-do-it) |
+| Is it new on Stellar? | RedStone's report of October 2026 names a liquidation among pre-approved buyers as what is missing on Stellar. Other projects of this hackathon work on it too. In the two closest, the cash can leave at short notice. Here it cannot, and the pool takes no more than it covers | [Compared with seven other ways](#other-ways-to-do-it) |
 | Would anyone need it? | 102 of 359 requests to redeem BENJI had to wait, half of them longer than 13.9 hours | [Every request, read from mainnet](evidence/benji-redemptions-20261223.md) |
-| Can others build on it? | 87 contract tests, 35 of them in Blend's published pool contract. They notice 306 of the 311 faults that a tool planted. CI rebuilds the contracts byte for byte | [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) · [Test it](#test-it) · [The other five](EVIDENCE.md#version-2-of-the-contracts-24-december) |
+| Can others build on it? | 87 contract tests, 35 of them in Blend's published pool contract, and 3 end-to-end tests on a local ledger. CI rebuilds the contracts byte for byte | [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) · [Test it](#test-it) |
 | What is from the hackathon? | All of it. The first commit is from 15 December 2026 | [History](https://github.com/Axlnd3r/ExitFloor/commits/main) |
 
 ## One bad loan, three ways out
@@ -47,11 +47,14 @@ The first version needed someone at the keyboard when the loan went bad. This on
 | Mon 28 Dec, 04:00 | tBILL falls to 0.97 and the loan goes bad. It is Sunday night in New York, and BENJI opens eight and a half hours later | [Announced in advance](https://stellar.expert/explorer/testnet/tx/ddb7a33b9750d17c04992d292ab0378542a8907f54d5a5dd18fdedec2d316365) |
 | 04:17 | A scheduled job creates new accounts and [liquidates](.github/workflows/record.yml) the loan, first the direct way, then through Outro | Will be recorded here |
 
-Until 08:40 UTC on 29 December anyone can ask the ledger whether the pool is covered:
+Anyone can ask the ledger whether the pool is covered:
 
 ```sh
 cd web && npm ci && node check-order.mjs CBKSSWPCEYHZMNAJQMQ45LVGRZCJDSJKAFD3FUURWXDT7AABL2UHJBXL 1
 ```
+
+This was the answer on 28 December at 00:47 UTC, before the loan went bad:
+
 ```
 Order   800 tBILL left to sell at 0.97 or better on average, until 2026-12-29 08:40 UTC
 Buyers  approved: B and C. Lost: A
@@ -62,9 +65,20 @@ Code    the same Wasm as in this repository
 COVERED. The buyers who are left can take 800 tBILL now, for 776.00.
 ```
 
-The exit code says the same, so a cron job can raise the alarm.
+The exit code says the same, so a cron job can raise the alarm. The order ends on 29 December at 08:40 UTC. After that the command says that it is over.
 
-## Run it
+The contracts of this order, all on Stellar testnet:
+
+| Contract | ID |
+| --- | --- |
+| Outro order book | [`CABI4LOUXORBNXEQSEWLQQU4J4NBOSD2Z6HMCKECLQUZZYHI2PWZC4TE`](https://stellar.expert/explorer/testnet/contract/CABI4LOUXORBNXEQSEWLQQU4J4NBOSD2Z6HMCKECLQUZZYHI2PWZC4TE) |
+| Keeper | [`CBKSSWPCEYHZMNAJQMQ45LVGRZCJDSJKAFD3FUURWXDT7AABL2UHJBXL`](https://stellar.expert/explorer/testnet/contract/CBKSSWPCEYHZMNAJQMQ45LVGRZCJDSJKAFD3FUURWXDT7AABL2UHJBXL) |
+| Flash seller | [`CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV`](https://stellar.expert/explorer/testnet/contract/CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV) |
+| Blend V2 pool | [`CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR`](https://stellar.expert/explorer/testnet/contract/CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR) |
+
+The [record](evidence/outro-order-testnet.md) adds the staged price feed and desk, every transaction and the hash of each contract's code. The run of 23 December has [its own contracts](evidence/liquidation-testnet.md).
+
+## How to run
 
 Linux or WSL2 with Node.js 22.12+, npm and Python 3:
 
@@ -72,7 +86,7 @@ Linux or WSL2 with Node.js 22.12+, npm and Python 3:
 cd web && npm ci && npm start
 ```
 
-Open <http://127.0.0.1:4178>. No wallet, key or account is needed.
+Open <http://127.0.0.1:4178>. No wallet, key, account or environment variable is needed.
 
 - **Watch the run** replays the recorded run in about a minute. Every step links to its transaction.
 - **Run it live on testnet** does it again with new accounts: it issues a gated asset, opens a private Blend pool, locks an order, makes a loan, lets it go bad and liquidates it both ways. That takes about 20 minutes, because Blend raises its offer over 200 ledgers.
@@ -92,6 +106,26 @@ Open <http://127.0.0.1:4178>. No wallet, key or account is needed.
 | 5. Return the flash loan out of the collateral | -800 | |
 | Left for the borrower | **22.68** | |
 | Left for the caller | | **23.59** |
+
+Who calls whom, and where the money goes:
+
+```mermaid
+sequenceDiagram
+    actor Anyone
+    participant Keeper
+    participant Pool as Blend pool
+    participant Seller as Flash seller
+    participant Book as Order book with the buyers' cash
+    Anyone->>Keeper: liquidate
+    Keeper->>Pool: flash loan and requests
+    Pool->>Seller: 800 tBILL
+    Seller->>Book: sell to the approved buyers
+    Book-->>Seller: 776 tUSD
+    Seller-->>Keeper: 776 tUSD
+    Keeper-->>Pool: 752.40 tUSD repays the debt
+    Pool-->>Keeper: 22.68 tBILL left over, for the borrower
+    Keeper-->>Anyone: 23.59 tUSD
+```
 
 If the pool has a redemption desk, step 3 asks it first and passes what it pays above the buyers' price on to them, because they stood by. A desk that is frozen, empty or too cheap is skipped in the same transaction. What a sale leaves of the locked size stays locked for the next loan.
 
@@ -120,7 +154,7 @@ Interfaces: [keeper](spec/keeper.rs.txt) and [order book](spec/interface.rs.txt)
 
 ## Who it is for
 
-**A lending pool that wants to accept a gated fund as collateral.** Today almost none does. RedStone's [report of October 2026](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) counts about 0.1% of the tokenized assets on Stellar as loan collateral. It also says that a contract cannot redeem BENJI, because redeeming needs an approved US investor, and that what is missing on Stellar is a liquidation among buyers whom the issuer approved in advance. RedStone sells such a product for EVM chains.
+**A lending pool that wants to accept a gated fund as collateral.** Today almost none does. RedStone's [report](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) says that a contract cannot redeem BENJI, because redeeming needs an approved US investor, and that what is missing on Stellar is a liquidation among buyers whom the issuer approved in advance. RedStone sells such a product for EVM chains.
 
 The Stellar Development Foundation [expects DeFi protocols](https://stellar.org/blog/ecosystem/stellar-defi-security-standards-and-best-practices) to limit concentration, to show that liquidations work under stress, and to have safeguards that need nobody on call. With Outro the pool's supply cap equals the size that has a way out. That size counts only cash that is already deposited, with the worst buyer gone. Anyone can use the order, and nobody can withdraw it.
 
@@ -146,7 +180,11 @@ We measured how often the fund itself is no way out:
 | An approved liquidator with its own cash | It can wait for the fund to open | Someone has to hold both the approval and the cash at 2 AM |
 | Offers on Stellar's own exchange | A person sells an asset that has bids. A [path payment](https://developers.stellar.org/docs/build/guides/transactions/path-payments) can also enforce a minimum amount | A Soroban contract cannot reach that exchange, and nobody bids for BENJI there |
 | [Overdose](https://github.com/EternalZaeron/overdose) | Liquidates gated collateral on Blend against a redemption desk that pays the full value less a fee | The desk stands in for the issuer's redemption. For BENJI that is the part that closes. Outro asks such a desk first and has buyers behind it |
+| [Standby](https://github.com/successaje/standby) | Also clears Blend auctions with the cash of approved providers. It takes up to eight of them, can pay them a fee for waiting, and needs no new order every few days | A provider can leave with 401 ledgers' notice, about 33 minutes. Outro's buyers are bound until the deadline, and the pool's cap equals what they cover |
+| [Curb](https://github.com/0xdopewilly/curb) | A shared USDC pool buys fund shares near the fund's price at any hour, also from holders without a loan | Its lenders may withdraw free USDC at any time, so nothing promises that the cash is there when a loan goes bad |
 | RedStone Settle | Auctions among approved liquidity providers | Runs on EVM chains, not on Stellar |
+
+Standby, Curb and Overdose are projects of the same hackathon and may have changed. We read their repositories on 28 December 2026 and did not test them.
 
 ## Real, simulated and missing
 
@@ -187,7 +225,8 @@ Outro was called ExitFloor until 23 December 2026. The contract code and earlier
 ## Known limits
 
 - Buyers still have to be found, and the issuer must approve them. Outro settles with them. It does not search for them.
-- Their cash is tied up until the deadline, and their price stands whatever the market does. On a quiet weekend they earn nothing. A real pool would have to pay for that, and Outro has no fee for it yet.
+- **Buyers have no reason to do this unpaid.** Their cash is tied up until the deadline, they must buy at their price however far the fund falls, and on a quiet weekend they earn nothing. That is a put option for free. A real pool would have to pay a premium for it, and Outro cannot collect or pay one yet. This is its biggest open question.
+- The contract tells buyers apart by address only. If one owner stands behind two of them, losing that owner means losing two buyers, and the promise does not hold. The operator has to know who they are.
 - One lost buyer is always covered. If two are lost, the desk or the last buyer may still help, at the floor or better, but that is not promised.
 - The floor is an average over all sales of an order. A later sale can bring less than an earlier one.
 - The issuer has to approve three contracts and can stop everything by withdrawing that. The issuer of the payment asset can freeze the deposits. No issuer has reviewed Outro, and no lawyer has. BENJI's prospectus warns that a transfer at a price other than net asset value may have legal implications in certain circumstances.

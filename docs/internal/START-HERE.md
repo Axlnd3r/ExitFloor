@@ -2,7 +2,7 @@
 
 Catatan ini untuk pemilik proyek, bukan untuk pengguna. Kontrak Soroban sudah diuji di Stellar testnet pada 15 Desember 2026. Proyek ini bernama ExitFloor sampai 23 Desember 2026.
 
-Ikuti panduan [README](../../README.md#run-it) untuk menjalankan aplikasi lokal.
+Ikuti panduan [README](../../README.md#how-to-run) untuk menjalankan aplikasi lokal.
 
 Tekan **Watch the run** untuk melihat likuidasi yang direkam di testnet. Situs hanya menampilkan satu fitur itu sejak 24 Desember 2026.
 

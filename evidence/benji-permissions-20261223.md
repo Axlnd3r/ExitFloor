@@ -28,7 +28,7 @@ Four of the five wallets had been approved within the window. They lost approval
 ## What this means for ExitFloor
 
 - At this rate, the chance that one of three BENJI buyers loses approval during a one-hour order is about 1 in 270,000 (5 withdrawals ÷ 1,414 approved wallets ÷ 2,880 hours × 3 buyers). The size cap is a safety margin. It is not the main reason to use ExitFloor.
-- The main reason is that a gated asset has no open market to sell into. See [the README](../README.md#who-needs-this).
+- The main reason is that a gated asset has no open market to sell into. See [the README](../README.md#who-it-is-for).
 - Two wallets are approved only for the length of one transaction. Such a wallet would fail the contract's approval check between transactions, so it could not bid here.
 
 ## Method and limits

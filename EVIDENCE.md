@@ -1,6 +1,20 @@
 # Evidence ledger
 
-Only results that were actually run are listed as done. Updated 24 December 2026.
+Only results that were actually run are listed as done. Updated 28 December 2026.
+
+## Verification on 28 December
+
+Commit `c236efe` was cloned into an empty folder and checked as a stranger would do it.
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| Contract gates | Model check, formatting, Clippy and 87 contract tests passed. The four contracts that the site ships were rebuilt with the same bytes | WSL2 Ubuntu, Rust 1.95.0, Stellar CLI 30.0.1 |
+| `scripts/e2e.sh` | 3 end-to-end tests passed | Same machine, Node.js 24.23.0, local ledger |
+| `npm ci`, `npm test`, `npm run build` | 18 tests passed | Windows 11, Node.js 24.19.0 |
+| **Watch the run** in Chrome, 1568 px wide | Played to the end, no console errors | Local build |
+| All 28 transactions that the README and the two testnet records of 24 December link to | 26 successful. The other 2 failed, as described: the direct liquidation, and the offer of 801 tBILL | Read from Horizon |
+| Is the pool of the waiting order covered? | At 00:47 UTC: 800 tBILL can be sold for 776.00 tUSD, with buyer A and the desk lost | `check-order.mjs`, read from testnet |
+| BENJI redemptions of the last nine days, counted again | 20 of 20 follow the measured opening hours. The 12 that lie before the published count are identical to it | `tools/redemption_wait.mjs 9`, mainnet read through Horizon |
 
 ## Version 2 of the contracts, 24 December
 
@@ -14,7 +28,7 @@ An order is now locked before anything goes wrong, lasts up to five days, can be
 | Rehearsal: the same two commands with 0.1, 1, 3.77 and 4.6 days in between | 517 tBILL sold for 504.32 tUSD each time, 490.00 to 490.12 repaid, 283 left for the next loan | Local ledger |
 | Contract gates | 87 tests: 52 for the order book, 35 for the liquidation in Blend's published pool Wasm. Model check, formatting, Clippy and build | `scripts/check.sh`, also in [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) |
 | Every way to split a safe size | 320,224 sales on 1,728 small books, any one buyer missing each time: always filled, never below the floor on average | `cargo test` |
-| Faults planted on purpose, one at a time | 354 in the order book, keeper and flash seller. 43 do not compile, and the tests notice 306. The other 5 make no difference that matters: three transfer or approve zero, one sets a counter to zero that already counts as zero, one is caught by the next check | [cargo-mutants](https://mutants.rs) 27.1.0 on a local copy. The run showed that a test for the worst case was missing. It is there now |
+| Faults planted on purpose, one at a time | 354 in the order book, keeper and flash seller. 43 do not compile, and the tests notice 306. The other 5 make no difference that matters: three transfer or approve zero, one sets a counter to zero that already counts as zero, one is caught by the next check | [cargo-mutants](https://mutants.rs) 27.1.0 on a local copy. Its log was not kept in this repository, so this row is our word only. The run showed that a test for the worst case was missing. It is there now |
 | Both sides of the run, deleted trustlines, command line tools | 3 end-to-end tests passed | `scripts/e2e.sh`, local ledger |
 | Size of the liquidation transaction with buyer A and the desk lost | 13.7 million instructions, 41 entries, 21 of them written, 6.3 KB | Simulation on the local ledger |
 | **Run it live** in Chrome, 1280 px wide | Completed, no console errors | Local ledger |

@@ -11,6 +11,14 @@ Instructions for coding agents (Codex, Claude Code, AGY or similar). `CLAUDE.md`
 - Never claim an audit, a passing check that was not run, or a transaction that was only simulated. A missing tool blocks its check; it is not a pass.
 - Golden data in `spec/vectors.json` is never edited to fit the implementation.
 
+## Run the demo
+
+```sh
+cd web && npm ci && npm start
+```
+
+Then open <http://127.0.0.1:4178> and press **Watch the run**. It needs Node.js 22.12+ and Python 3, but no environment variable, wallet or key. **Run it live on testnet** sends real testnet transactions with throwaway accounts and takes about 20 minutes.
+
 ## Layout
 
 | Path | Purpose |
