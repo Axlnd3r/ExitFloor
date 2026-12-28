@@ -1,26 +1,40 @@
 name: Record Outro on testnet
 # Two parts that may lie days apart. Both send real testnet transactions with throwaway
 # accounts. The second part knows only what the first one published in evidence/. Both are
-# started by hand: GitHub did not start our schedule of 28 December.
+# started by hand: GitHub did not start our schedule of 28 December. With `wait` the run is
+# started ahead of time. The timer of the environment `overnight` then holds it back.
 on:
   workflow_dispatch:
     inputs:
       part:
         description: Lock a new order, or liquidate with the published one
         type: choice
-        options: [lock, liquidate]
+        options: [liquidate, lock]
+        default: liquidate
       falls:
         description: For a new order, when the price of tBILL falls
         default: 2026-12-28T22:05Z
       order:
         description: Name of the order's files in evidence/
         default: outro-order-2-testnet
+      wait:
+        description: Wait for the timer of the environment `overnight` first
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  wait:
+    if: inputs.wait
+    environment: overnight
+    runs-on: ubuntu-latest
+    steps:
+      - run: date --utc
   record:
+    needs: wait
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
