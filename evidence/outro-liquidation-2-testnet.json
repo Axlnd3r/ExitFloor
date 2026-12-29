@@ -1,0 +1,81 @@
+{
+ "network": "Stellar testnet",
+ "started": "2026-12-28T22:11:53.196Z",
+ "result": {
+  "desk": false,
+  "gain": "143023626",
+  "received": "5043200000",
+  "repaid": "4900176374",
+  "standby": "0",
+  "surplus": "28225760",
+  "hash": "9fa915af33eb926755c7270de2a8cbb7e397c65afd04945d78717cf017f7e35c",
+  "ledger": 6494651,
+  "refused": {
+   "hash": "0525e7112e810bc8045d3a4f726074a04428117855b1e3f74ebe01eae188b597",
+   "ledger": 6494645
+  },
+  "size": 517,
+  "left": 283
+ },
+ "steps": [
+  {
+   "name": "fund-stranger",
+   "title": "Create throwaway accounts",
+   "state": "done",
+   "note": "Friendbot paid the fees. 2 new accounts, and no key is stored.",
+   "at": 4
+  },
+  {
+   "name": "strangers",
+   "title": "Two accounts that had no part in this arrive",
+   "state": "done",
+   "note": "One has 1,000 tUSD, the other has nothing. The issuer has approved neither.",
+   "hash": "ea714700dd1198b6de395137babeee64445091aa7b816f6a913be3c6aed51e70",
+   "ledger": 6494453,
+   "at": 13
+  },
+  {
+   "name": "look",
+   "title": "Look the order up",
+   "state": "done",
+   "note": "800 tBILL are locked. The issuer no longer approves buyer A and the desk.",
+   "ledger": 6494453,
+   "at": 14
+  },
+  {
+   "name": "auction",
+   "title": "Start Blend’s liquidation auction",
+   "state": "done",
+   "note": "70% of the loan is for sale, 490.00 tUSD of debt. The collateral on offer grows with each ledger.",
+   "hash": "e282d1d2f50a25cc4f7da93e3ce3a000f510d22b43dbd59ae577d368c5afec47",
+   "ledger": 6494454,
+   "at": 20
+  },
+  {
+   "name": "wait",
+   "title": "Wait until Blend offers enough of the collateral",
+   "state": "done",
+   "note": "94% on offer.",
+   "ledger": 6494643,
+   "at": 968
+  },
+  {
+   "name": "ordinary",
+   "title": "The one with cash tries to liquidate directly",
+   "state": "refused",
+   "note": "It can pay the debt, but it may not receive tBILL. The transaction fails. The same call with an approved receiver passes.",
+   "hash": "0525e7112e810bc8045d3a4f726074a04428117855b1e3f74ebe01eae188b597",
+   "ledger": 6494645,
+   "at": 974
+  },
+  {
+   "name": "liquidate",
+   "title": "The one without cash liquidates through Outro",
+   "state": "done",
+   "note": "The buyers who are left paid 504.32 tUSD for 517 tBILL. Blend got 490.01 back.",
+   "hash": "9fa915af33eb926755c7270de2a8cbb7e397c65afd04945d78717cf017f7e35c",
+   "ledger": 6494651,
+   "at": 1004
+  }
+ ]
+}

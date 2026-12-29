@@ -1,16 +1,25 @@
 # Evidence ledger
 
-Only results that were actually run are listed as done. Updated 28 December 2026.
+Only results that were actually run are listed as done. Updated 29 December 2026.
+
+## The second order was used while BENJI was closed, 28 December
+
+| Check | Result | Kind |
+| --- | --- | --- |
+| **Strangers cleared the loan while the fund was closed** | 16 h 50 min after the lock, the direct way [failed](https://stellar.expert/explorer/testnet/tx/0525e7112e810bc8045d3a4f726074a04428117855b1e3f74ebe01eae188b597) in ledger 6494645 and Outro [repaid](https://stellar.expert/explorer/testnet/tx/9fa915af33eb926755c7270de2a8cbb7e397c65afd04945d78717cf017f7e35c) 490.0176374 tUSD in ledger 6494651, at 22:28:36 UTC. 517 tBILL were sold for 504.32 tUSD, with buyer A and the desk lost. [Record](evidence/outro-liquidation-2-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52241468214). All 4 that the record links to were read back from Horizon: 3 successful, 1 failed as intended |
+| Was the fund closed? | Yes, by [our own measurement](evidence/benji-redemptions-20261223.md). It was Monday 5:28 PM in New York, and BENJI had closed at 5 PM. A request made then waits 14 h 2 min | Rule from mainnet redemptions, applied to the time of the ledger. No real redemption was sent |
+| How was the time chosen? | On purpose. The price was set in advance to fall at 22:05 UTC. The run was started by hand at 06:41 UTC, and a timer of GitHub held it back until 22:11 | |
+| Is the pool still covered? | `check-order.mjs`: the pool holds 281 tBILL, and the 283 that are left of the order can be sold for 271.68 tUSD | Read from testnet in the same run, and again on 29 December at 00:52 UTC |
 
 ## A second order, 28 December
 
-The liquidation below came after BENJI had opened again. This order is there to repeat it while the fund is closed.
+The liquidation of the first order came after BENJI had opened again. This order was locked to repeat it while the fund is closed.
 
 | Check | Result | Kind |
 | --- | --- | --- |
 | **A second order locked on the public testnet** | 800 tBILL locked in [ledger 6482535](https://stellar.expert/explorer/testnet/tx/55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81), open until 2 January, 04:38 UTC. Blend [refused 801](https://stellar.expert/explorer/testnet/tx/500ab369c35ce0bf1e0301387f0b4eb6136767e9897f590aded3c2ed8d15fa69). The price falls on 28 December at 22:05 UTC. [Record](evidence/outro-order-2-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52232964214). All 13 that the record links to were read back from Horizon: 12 successful, 1 failed as intended |
 | Is that pool covered? | `check-order.mjs`: 800 tBILL can be sold for 776.00 tUSD with buyer A and the desk lost. The Wasm on the ledger equals this repository | Read from testnet |
-| The liquidation with that order | **Not done yet.** Planned between 22:10 UTC on 28 December and 05:00 UTC on 29 December, started by hand | |
+| The liquidation with that order | Done, see above | |
 | The recorder takes the name of an order | 3 end-to-end tests passed. The four contracts were built with the same hashes as before | `scripts/e2e.sh`, WSL2 Ubuntu, local ledger |
 
 **Correction.** The records said that a step with several transactions links to the last one. In some setup steps the link leads to an earlier one, while the ledger is that of the last. The sentence is fixed in all records. The recorded data is unchanged.
@@ -21,7 +30,7 @@ The liquidation below came after BENJI had opened again. This order is there to 
 | --- | --- | --- |
 | **Strangers cleared the loan with the order that had waited for them** | 91 h 45 min after the lock, the direct way [failed](https://stellar.expert/explorer/testnet/tx/c6a96f170ecbd3f905d81cf5b86bb85de57becd05c4d61683c8ccda7d0ddd150) in ledger 6482377 and Outro [repaid](https://stellar.expert/explorer/testnet/tx/dbebaa2b89ed91e54b6371930acf263ca3ccea5bac51cee337199b8979a8474c) 490.0962136 tUSD in ledger 6482383. 517 tBILL were sold for 504.32 tUSD, with buyer A and the desk lost. [Record](evidence/outro-liquidation-testnet.md) | Testnet transactions, sent by [this GitHub Actions run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52229288110). Both were also read back from Horizon: one failed, one successful |
 | Is the pool still covered? | `check-order.mjs`: the pool holds 281 tBILL, and the 283 that are left of the order can be sold for 271.68 tUSD | Read from testnet in the same run |
-| Was the fund closed? | **Not any more.** The run was planned for 04:17 UTC. GitHub's schedule did not start it, and it was started by hand at 05:09 UTC. That is after midnight in New York, when BENJI takes requests again by [our own measurement](evidence/benji-redemptions-20261223.md). Only the run of 23 December shows a closed fund | Until today the README said that BENJI opens at 7:31 AM. That is when requests from the night before are paid. It was our mistake |
+| Was the fund closed? | **Not any more.** The run was planned for 04:17 UTC. GitHub's schedule did not start it, and it was started by hand at 05:09 UTC. That is after midnight in New York, when BENJI takes requests again by [our own measurement](evidence/benji-redemptions-20261223.md). Only the run of 23 December showed a closed fund, until the second order was used (above) | Until today the README said that BENJI opens at 7:31 AM. That is when requests from the night before are paid. It was our mistake |
 
 ## Verification on 28 December
 

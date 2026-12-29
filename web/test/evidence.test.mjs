@@ -61,6 +61,20 @@ test('strangers used that order days later, and the README says so',async()=>{
   assert.ok(Date.parse(used.started)-Date.parse(locked.started)>90*3600000,'more than 90 hours apart');
   for(const part of [hash,refused.hash,short(repaid),`${left} tBILL`]) assert.ok(readme.includes(part),`README.md should show ${part}`);
 });
+test('strangers used the second order while the fund was closed, and the README says so',async()=>{
+  const read=async name=>JSON.parse(await text(`evidence/${name}.json`));
+  const locked=await read('outro-order-2-testnet'), used=await read('outro-liquidation-2-testnet'), readme=await text('README.md');
+  const {hash,ledger,refused,received,repaid,gain,size,left,desk}=used.result;
+  assert.equal(await text('evidence/outro-liquidation-2-testnet.md'),liquidationReport(locked,used,'outro-order-2-testnet'));
+  assert.equal(BigInt(received),BigInt(repaid)+BigInt(gain));
+  assert.deepEqual([size+left,desk],[locked.order.size,false]);
+  assert.ok(ledger>refused.ledger && ledger-refused.ledger<10,'both ways ran within a minute of each other');
+  // The loan was bad and BENJI was closed from the first step to the last.
+  const began=Date.parse(used.started), at=new Date(began+used.steps.find(s=>s.name==='liquidate').at*1000);
+  assert.ok(began>locked.order.falls*1000,'the price had fallen');
+  for(const time of [new Date(began),at]) assert.equal(redemption(time).open,false);
+  for(const part of [hash,refused.hash,short(repaid),wait(redemption(at).hours)]) assert.ok(readme.includes(part),`README.md should show ${part}`);
+});
 test('withdrawals inside the approving transaction are counted apart',()=>{
   const at=h=>new Date(Date.UTC(2026,9,1,h)).toISOString();
   const op=(h,tx,trustor,authorize,extra)=>({type:'allow_trust',asset_code:'BENJI',created_at:at(h),transaction_hash:tx,trustor,authorize,...extra});

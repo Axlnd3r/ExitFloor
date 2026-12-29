@@ -6,7 +6,7 @@ Stellar carries [more than $5 billion](https://dorahacks.io/hackathon/stellar-ha
 
 Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready beforehand. **Before the pool accepts one unit of the fund, the cash to sell it is already locked. Nobody can pull it out before the deadline, and it still covers the pool if any one of the three buyers is lost.** When a loan goes bad, **anyone** can clear it in one transaction that takes the loan over, sells the collateral to those buyers and repays the pool. Whoever sends it needs no cash and no approval.
 
-[Open the app](https://axlnd3r.github.io/ExitFloor/) · [The recorded liquidation](evidence/liquidation-testnet.md) · [The order that waited four days](evidence/outro-liquidation-testnet.md) · [What was checked](EVIDENCE.md)
+[Open the app](https://axlnd3r.github.io/ExitFloor/) · [The recorded liquidation](evidence/liquidation-testnet.md) · [The order that waited four days](evidence/outro-liquidation-testnet.md) · [The one used while the fund was closed](evidence/outro-liquidation-2-testnet.md) · [What was checked](EVIDENCE.md)
 
 ![The start page: the same bad loan liquidated by Outro, by a liquidator without approval, and through the closed fund](docs/outro.png)
 
@@ -15,7 +15,7 @@ Outro gives a [Blend](https://docs.blend.capital) pool a way out that is ready b
 | Question | Answer | Confirm it |
 | --- | --- | --- |
 | Does it work? | A bad loan on Blend's own pool contract was repaid by an account without cash or approval, five seconds after the usual way had failed | [Repaid](https://stellar.expert/explorer/testnet/tx/f4f19cfc5b01e86947027a104753572f3244a3fb10f30086bacc1c4e95373114) · [Failed](https://stellar.expert/explorer/testnet/tx/2855efb701d2e9a4f85c693f3e64e9958ecf0b13aca420e2dc62f8cc8dcc5540) · **Watch the run** in the app |
-| Can the way out really wait? | An order that was locked on Thursday cleared a loan that went bad on Sunday night. The accounts that used it did not exist when it was locked | [Locked](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7) · [Repaid](https://stellar.expert/explorer/testnet/tx/dbebaa2b89ed91e54b6371930acf263ca3ccea5bac51cee337199b8979a8474c), 91 hours later · [the whole story](#one-order-for-the-whole-weekend) |
+| Can the way out really wait? | An order that was locked on Thursday cleared a loan that went bad on Sunday night. The accounts that used it did not exist when it was locked. A second order did the same while BENJI was closed | [Locked](https://stellar.expert/explorer/testnet/tx/0374c3d6c6c2e1c1a6f7e7de9b5ff76737bde1dd3bc91f39a1acc83411f979e7) · [Repaid](https://stellar.expert/explorer/testnet/tx/dbebaa2b89ed91e54b6371930acf263ca3ccea5bac51cee337199b8979a8474c), 91 hours later · [Repaid while the fund was closed](https://stellar.expert/explorer/testnet/tx/9fa915af33eb926755c7270de2a8cbb7e397c65afd04945d78717cf017f7e35c) · [the whole story](#one-order-for-the-whole-weekend) |
 | Is it new on Stellar? | RedStone's report of October 2026 names a liquidation among pre-approved buyers as what is missing on Stellar. Other projects of this hackathon work on it too. In the two closest, the cash can leave at short notice. Here it cannot, and the pool takes no more than it covers | [Compared with seven other ways](#other-ways-to-do-it) |
 | Would anyone need it? | 102 of 359 requests to redeem BENJI had to wait, half of them longer than 13.9 hours | [Every request, read from mainnet](evidence/benji-redemptions-20261223.md) |
 | Can others build on it? | 87 contract tests, 35 of them in Blend's published pool contract, and 3 end-to-end tests on a local ledger. CI rebuilds the contracts byte for byte | [CI](https://github.com/Axlnd3r/ExitFloor/actions/workflows/ci.yml) · [Test it](#test-it) |
@@ -49,29 +49,45 @@ In the first version somebody had to line up the buyers after the loan had gone 
 | 05:25 | The one with cash but no approval tries the usual way | [Failed](https://stellar.expert/explorer/testnet/tx/c6a96f170ecbd3f905d81cf5b86bb85de57becd05c4d61683c8ccda7d0ddd150) |
 | 05:26 | The one without cash repays 490.09 tUSD through Outro, 91 h 45 min after the order was locked. 283 tBILL stay locked for the next loan | [**Repaid**](https://stellar.expert/explorer/testnet/tx/dbebaa2b89ed91e54b6371930acf263ca3ccea5bac51cee337199b8979a8474c) |
 
-What this run does not show: we had planned it for 04:17, while the fund was still closed. GitHub's schedule did not start it, so somebody did at 05:09. By then it was past midnight in New York, and BENJI takes requests again. The run of 23 December [above](#one-bad-loan-three-ways-out) was made while the fund was closed.
+What this run does not show: we had planned it for 04:17, while the fund was still closed. GitHub's schedule did not start it, so somebody did at 05:09. By then it was past midnight in New York, and BENJI takes requests again. So we locked a second order, to repeat it at a time when the fund is closed.
 
-So there is a **second order**, [locked](evidence/outro-order-2-testnet.md) on 28 December at 05:38 UTC in [ledger 6,482,535](https://stellar.expert/explorer/testnet/tx/55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81) with new accounts and a new pool. Its loan [goes bad](https://stellar.expert/explorer/testnet/tx/7f612f08d6a3224f101df1d63ca466df5c06a9f4ae666969f7ab7aeb5bb328ae) at 22:05 UTC, five minutes after BENJI closes by its measured hours. We plan to liquidate it before 05:00 UTC, when the fund takes requests again, and will record the result here.
+### The second order, used while the fund was closed
 
-Anyone can ask the ledger whether a pool is covered. This asks about the second order:
+It has new accounts and a new pool, but the same contract code.
+
+| When (UTC) | What happens | On the ledger |
+| --- | --- | --- |
+| Mon 28 Dec, 05:38 | 800 tBILL are [locked](evidence/outro-order-2-testnet.md). The loan follows, then the issuer withdraws buyer A's approval and freezes the desk | [Ledger 6,482,535](https://stellar.expert/explorer/testnet/tx/55a6f49a65d5e88ff2903f426c38e6d47fc4e4fa43f037397ba9603c57952c81) |
+| 22:05 | tBILL falls to 0.97 and the loan goes bad. By BENJI's measured hours the fund closed five minutes ago, at 5 PM in New York | [Announced in advance](https://stellar.expert/explorer/testnet/tx/7f612f08d6a3224f101df1d63ca466df5c06a9f4ae666969f7ab7aeb5bb328ae) |
+| 22:12 | Two new accounts start Blend's auction | [Auction](https://stellar.expert/explorer/testnet/tx/e282d1d2f50a25cc4f7da93e3ce3a000f510d22b43dbd59ae577d368c5afec47) |
+| 22:28:06 | The one with cash but no approval tries the usual way | [Failed](https://stellar.expert/explorer/testnet/tx/0525e7112e810bc8045d3a4f726074a04428117855b1e3f74ebe01eae188b597) |
+| 22:28:36 | The one without cash repays 490.01 tUSD through Outro. By the measured hours, a request to redeem made then waits 14 h 2 min, until Tuesday 7:31 AM in New York | [**Repaid**](https://stellar.expert/explorer/testnet/tx/9fa915af33eb926755c7270de2a8cbb7e397c65afd04945d78717cf017f7e35c) |
+
+We chose the time so that the fund would be closed. [The run](https://github.com/Axlnd3r/ExitFloor/actions/runs/52241468214) was started by hand at 06:41 UTC, and a timer held it back until 22:11. [The record](evidence/outro-liquidation-2-testnet.md) has every step.
+
+### Is a pool covered?
+
+Anyone can ask the ledger. This asks about the second order:
 
 ```sh
 cd web && npm ci && node check-order.mjs CCGW7LHHOUKTA6YQWQCYL6N2IKVGRNGDJLF32Z3ZVYWMC6UDJPEJWBZG 1
 ```
 
-This was the answer on 28 December at 05:39 UTC, before the loan goes bad:
+This was the answer on 29 December at 00:52 UTC, after the liquidation:
 
 ```
-Order   800 tBILL left to sell at 0.97 or better on average, until 2027-01-02 04:38 UTC
+Order   283 tBILL left to sell at 0.97 or better on average, until 2027-01-02 04:38 UTC
 Buyers  approved: B and C. Lost: A
 Desk    frozen
-Pool    holds 800 tBILL and may take up to 800
+Pool    holds 281 tBILL and may take up to 800
 Code    the same Wasm as in this repository
 
-COVERED. The buyers who are left can take 800 tBILL now, for 776.00.
+COVERED. The buyers who are left can take 283 tBILL now, for 271.68. The pool may still take in more than that, so line up a new order.
 ```
 
-The exit code says the same, so a cron job can raise the alarm. The order ends on 2 January at 04:38 UTC. After that the command says that it is over. About the first order, after its liquidation, the answer was `COVERED. The buyers who are left can take 283 tBILL now, for 271.68. The pool may still take in more than that, so line up a new order.`
+The exit code says the same, so a cron job can raise the alarm. The order ends on 2 January at 04:38 UTC. After that the command says that it is over. Before the loan went bad, the pool held 800 tBILL, and the answer was `COVERED. The buyers who are left can take 800 tBILL now, for 776.00.`
+
+### Contracts
 
 The contracts of the first order, all on Stellar testnet:
 
@@ -82,7 +98,7 @@ The contracts of the first order, all on Stellar testnet:
 | Flash seller | [`CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV`](https://stellar.expert/explorer/testnet/contract/CDZ4VRHTCB7464C3JX6VG2N2IHPJYEGBPKOX5U5EBEXAKN25MOGZE3JV) |
 | Blend V2 pool | [`CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR`](https://stellar.expert/explorer/testnet/contract/CB4XYQAJSIQOHW5ZTHL6NFLJP4OMBM6ASLBFTV4ZKTG76BZLHUA6UQLR) |
 
-The records of [the order](evidence/outro-order-testnet.md) and [the liquidation](evidence/outro-liquidation-testnet.md) add the staged price feed and desk, every transaction and the hash of each contract's code. The [second order](evidence/outro-order-2-testnet.md) and the run of 23 December have [their own contracts](evidence/liquidation-testnet.md).
+The records of [the order](evidence/outro-order-testnet.md) and [the liquidation](evidence/outro-liquidation-testnet.md) add the staged price feed and desk, every transaction and the hash of each contract's code. The [second order](evidence/outro-order-2-testnet.md) and [the run of 23 December](evidence/liquidation-testnet.md) have their own contracts.
 
 ## How to run
 
@@ -196,7 +212,7 @@ Standby, Curb and Overdose are projects of the same hackathon and may have chang
 
 | Part | State |
 | --- | --- |
-| Liquidation, buyers' escrow, approval checks, both compared transactions, the order that waited | Real, on Stellar testnet |
+| Liquidation, buyers' escrow, approval checks, both compared transactions, the two orders that waited | Real, on Stellar testnet |
 | Blend | Its own published V2 pool contract, in a private pool |
 | Redemption hours and waits | Real, read from mainnet |
 | tBILL and tUSD | Test assets with real issuer flags |

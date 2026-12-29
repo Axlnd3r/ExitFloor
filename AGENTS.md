@@ -46,6 +46,7 @@ Then open <http://127.0.0.1:4178> and press **Watch the run**. It needs Node.js 
 | `evidence/liquidation-testnet.json` · `.md` | The recorded run of 23 December, with version 1 of the contracts. The page replays the JSON, and a test compares both files and the README |
 | `evidence/outro-order-testnet.json` · `outro-liquidation-testnet.json`, each with its `.md` | The order that was locked on 24 December with the contracts of this repository, and the liquidation that used it on the 28th |
 | `evidence/outro-order-2-testnet.json` · `.md` | A second order, locked on 28 December, to repeat the liquidation while BENJI is closed. `record.yml` uses it by default |
+| `evidence/outro-liquidation-2-testnet.json` · `.md` | The liquidation that used the second order on 28 December at 22:28 UTC, while BENJI was closed |
 | `web/src/hours.mjs` · `week.js` | Opening hours of BENJI redemptions and the chart of all recorded requests |
 | `tools/localnet/` | In-memory Stellar ledger for end-to-end tests. Separate workspace and lockfile |
 | `scripts/e2e.sh` | Runs the browser's liquidation against the compiled contracts on `tools/localnet` |
@@ -91,7 +92,7 @@ Report the real output of each gate. Record new results in `EVIDENCE.md`.
 | M6 | Testnet run per [docs/TESTNET.md](docs/TESTNET.md) | Done once: `evidence/testnet-20261215075822.md`. New runs need owner approval |
 | M7 | Keeper and flash seller for Blend V2 liquidations | Done. Testnet record: `evidence/liquidation-testnet.md`. New runs need owner approval |
 | M8 | One feature on the site and in the README: the liquidation. Everything else was removed on 24 December | Done |
-| M9 | Standing orders: locked up to five days ahead, usable by anyone, in parts, final. Desk first, pool cap, check for operators | Done. Order locked on testnet on 24 December, used on 28 December. A second one is locked, to be used while BENJI is closed |
+| M9 | Standing orders: locked up to five days ahead, usable by anyone, in parts, final. Desk first, pool cap, check for operators | Done. Order locked on testnet on 24 December, used on 28 December. A second one was locked and used on 28 December, while BENJI was closed. New runs need owner approval |
 
 ## SDK 30 facts that shaped the code
 
